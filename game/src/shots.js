@@ -739,15 +739,42 @@ export function applyShot(game, name) {
           const { leftX: bramX, rightX: veskX } = stagePairPositions(475, 895, 380);
           const veskDodgeState = resolveDodgeState(vesk, game);
 
+          const earlyHeavyFrame = getEarlyActiveStateFrame(bram, 'heavy', 10);
+          const heavyMove =
+            bram?.moves?.heavy ||
+            bram?.moveData?.heavy ||
+            bram?.moveDefs?.heavy ||
+            bram?.moveTable?.heavy ||
+            bram?.attacks?.heavy ||
+            bram?.def?.moves?.heavy ||
+            bram?.charDef?.moves?.heavy ||
+            bram?.config?.moves?.heavy;
+          const heavyStartup = heavyMove?.startup ?? heavyMove?.startupFrames;
+          const heavyActive = heavyMove?.active ?? heavyMove?.activeFrames;
+          const lateHeavyOffset =
+            Number.isFinite(heavyActive) && heavyActive >= 2
+              ? Math.max(1, Math.min(heavyActive - 2, Math.floor(heavyActive * 0.75)))
+              : 2;
+          const bramHeavyStateFrame =
+            Number.isFinite(heavyStartup) && Number.isFinite(heavyActive) && heavyActive >= 2
+              ? (earlyHeavyFrame >= heavyStartup ? heavyStartup : 0) + lateHeavyOffset
+              : (Number.isFinite(earlyHeavyFrame) ? earlyHeavyFrame : 10) + 2;
+
+          // Rev3 (root cause found 01:30 WIB): render.js NEVER reads the
+          // poseSpec overrides (weaponAngleFromX etc.) — the pose comes only
+          // from state/move/phase/stateFrame. So the wind-up is staged via
+          // the heavy STARTUP phase: stateFrame 6 -> pRamp 0.87 ->
+          // weaponAngle -2.17, hammer raised high overhead/behind BRAM,
+          // head fully visible (no swing arc in startup to hide it).
           configureFighter(
             bram,
             {
               x: bramX,
               y: groundY,
               state: 'attack',
-              stateFrame: getEarlyActiveStateFrame(bram, 'heavy', 10),
+              stateFrame: 6,
               move: 'heavy',
-              movePhase: 'active',
+              movePhase: 'startup',
               hp: 78,
               forge: 100,
               roundsWon: 0,
@@ -756,9 +783,9 @@ export function applyShot(game, name) {
               forgeGlow: true,
               dropWeapon: false,
               pose: {
-                leanRad: 0.22,
-                armAngleFromX: -1.18,
-                weaponAngleFromX: -1.34,
+                leanRad: -0.1,
+                armAngleFromX: -1.9,
+                weaponAngleFromX: -2.2,
                 forgeGlow: true,
               },
             },
@@ -783,9 +810,10 @@ export function applyShot(game, name) {
               dodgeFrames: 10,
               dropWeapon: false,
               pose: {
-                leanRad: -0.3,
-                armAngleFromX: -0.58,
-                weaponAngleFromX: -0.46,
+                leanRad: -0.28,
+                armAngleFromX: -0.26,
+                weaponAngleFromX: -0.18,
+                offWeaponAngle: -2.5,
                 dodging: true,
               },
             },
@@ -796,10 +824,10 @@ export function applyShot(game, name) {
           safeSet(game, 'shakeX', 1);
           safeSet(game, 'shakeY', -1);
 
-          particles?.spawnBurst?.(bramX + 36, groundY - 176);
-          particles?.spawnSparks?.(bramX + 52, groundY - 166);
+          particles?.spawnBurst?.(bramX - 75, groundY - 255);
+          particles?.spawnSparks?.(bramX - 60, groundY - 240);
           particles?.spawnEmber?.(bramX - 18, groundY - 96);
-          particles?.spawnEmber?.(bramX + 28, groundY - 134);
+          particles?.spawnEmber?.(bramX - 34, groundY - 138);
           particles?.spawnEmber?.(bramX + 74, groundY - 44);
           particles?.spawnSparks?.(veskX - 38, groundY - 16);
           particles?.spawnEmber?.(veskX + 26, groundY - 22);
@@ -807,6 +835,7 @@ export function applyShot(game, name) {
         } catch (_) {}
         break;
       }
+
     }
   } catch (_) {
     // Ensure applyShot never throws even if a host contract field is missing

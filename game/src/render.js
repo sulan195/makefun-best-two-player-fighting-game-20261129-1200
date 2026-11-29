@@ -1240,8 +1240,10 @@ function drawBramHammer(ctx, handX, handY, angle, colors, forgeRatio, forgeFull,
     ctx.shadowBlur = 12 + forgeRatio * 26;
   }
 
-  // Massive ~92x96 forged steel warhammer block
-  ctx.fillStyle = '#2b2f3c';
+  // Massive ~92x96 forged steel warhammer block — rev3: faces brightened so the
+  // block reads against the dark stage (it used to vanish, leaving only the
+  // glowing inlay visible, which read as a spearhead).
+  ctx.fillStyle = '#4a5168';
   ctx.strokeStyle = '#111319';
   ctx.lineWidth = 3;
   ctx.beginPath();
@@ -1259,7 +1261,7 @@ function drawBramHammer(ctx, handX, handY, angle, colors, forgeRatio, forgeFull,
   ctx.shadowBlur = 0;
 
   // Chamfered steel facet sheen
-  ctx.fillStyle = '#393f52';
+  ctx.fillStyle = '#5a6278';
   ctx.beginPath();
   ctx.moveTo(-33, -43);
   ctx.lineTo(33, -43);
@@ -1271,7 +1273,7 @@ function drawBramHammer(ctx, handX, handY, angle, colors, forgeRatio, forgeFull,
   ctx.fill();
 
   // Heavy hardened striking faces
-  ctx.fillStyle = '#535b72';
+  ctx.fillStyle = '#6f7794';
   ctx.strokeStyle = '#111319';
   ctx.lineWidth = 2.4;
   roundRectPath(ctx, -36, -54, 72, 10, 2.5);
@@ -1882,62 +1884,68 @@ function drawBramCharacter(ctx, f, pose, colors, forgeRatio, forgeFull, time) {
   ctx.translate(hipX, hipY);
   ctx.rotate(pose.torsoLean);
 
-  // Rear shoulder steel guard for broad silhouette
+  // Heavy squared rear shoulder steel guard for wide block silhouette
   ctx.fillStyle = '#272c3a';
   ctx.strokeStyle = '#12141b';
-  ctx.lineWidth = 2.4;
+  ctx.lineWidth = 2.5;
   ctx.beginPath();
-  ctx.arc(-44, -pose.torsoLen + 8, 16, Math.PI * 0.82, Math.PI * 2.08);
+  ctx.moveTo(-75, -pose.torsoLen + 13);
+  ctx.lineTo(-73, -pose.torsoLen - 8);
+  ctx.lineTo(-61, -pose.torsoLen - 13);
+  ctx.lineTo(-37, -pose.torsoLen - 10);
+  ctx.lineTo(-35, -pose.torsoLen + 10);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
 
-  // Broad barrel-chested torso (~29% wider)
+  // Massive slab-chested blacksmith torso (~+55% wider block, -68..68)
   ctx.fillStyle = colors.skin;
   ctx.strokeStyle = '#160d0a';
   ctx.lineWidth = 2.6;
   ctx.beginPath();
-  ctx.moveTo(-34, 3);
-  ctx.quadraticCurveTo(-48, -pose.torsoLen * 0.45, -54, -pose.torsoLen + 5);
-  ctx.quadraticCurveTo(0, -pose.torsoLen - 14, 54, -pose.torsoLen + 5);
-  ctx.quadraticCurveTo(49, -pose.torsoLen * 0.45, 36, 3);
+  ctx.moveTo(-46, 4);
+  ctx.quadraticCurveTo(-66, -pose.torsoLen * 0.42, -68, -pose.torsoLen + 6);
+  ctx.lineTo(-58, -pose.torsoLen - 7);
+  ctx.quadraticCurveTo(0, -pose.torsoLen - 13, 58, -pose.torsoLen - 7);
+  ctx.lineTo(68, -pose.torsoLen + 6);
+  ctx.quadraticCurveTo(67, -pose.torsoLen * 0.42, 48, 4);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
 
-  // Wide heavy blacksmith chest apron bib
+  // Extra-wide heavy blacksmith chest apron bib
   ctx.fillStyle = colors.body;
   ctx.strokeStyle = '#160d0a';
   ctx.lineWidth = 2.5;
   ctx.beginPath();
-  ctx.moveTo(-32, 4);
-  ctx.lineTo(-39, -pose.torsoLen + 14);
-  ctx.lineTo(41, -pose.torsoLen + 14);
-  ctx.lineTo(34, 4);
+  ctx.moveTo(-44, 4);
+  ctx.lineTo(-52, -pose.torsoLen + 13);
+  ctx.lineTo(54, -pose.torsoLen + 13);
+  ctx.lineTo(46, 4);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
 
-  // Heavy leather harness straps + brass buckles
+  // Wide heavy leather harness straps + brass buckles
   ctx.strokeStyle = '#5c1f12';
-  ctx.lineWidth = 10.5;
+  ctx.lineWidth = 12.5;
   ctx.lineCap = 'butt';
   ctx.beginPath();
-  ctx.moveTo(-29, -pose.torsoLen + 16);
-  ctx.lineTo(-41, -pose.torsoLen + 2);
-  ctx.moveTo(30, -pose.torsoLen + 16);
-  ctx.lineTo(42, -pose.torsoLen + 2);
+  ctx.moveTo(-40, -pose.torsoLen + 16);
+  ctx.lineTo(-55, -pose.torsoLen - 7);
+  ctx.moveTo(42, -pose.torsoLen + 16);
+  ctx.lineTo(57, -pose.torsoLen - 7);
   ctx.stroke();
 
   ctx.fillStyle = colors.trim;
-  ctx.fillRect(-34, -pose.torsoLen + 13, 10, 5);
-  ctx.fillRect(25, -pose.torsoLen + 13, 10, 5);
+  ctx.fillRect(-46, -pose.torsoLen + 12, 13, 6);
+  ctx.fillRect(35, -pose.torsoLen + 12, 13, 6);
 
   // Forged iron chest plate detail on bib
   ctx.fillStyle = '#2d3240';
   ctx.strokeStyle = '#140c0a';
   ctx.lineWidth = 2;
-  roundRectPath(ctx, -16, -pose.torsoLen + 22, 34, 15, 3);
+  roundRectPath(ctx, -24, -pose.torsoLen + 21, 50, 16, 3);
   ctx.fill();
   ctx.stroke();
 
@@ -1947,41 +1955,41 @@ function drawBramCharacter(ctx, f, pose, colors, forgeRatio, forgeFull, time) {
   ctx.strokeStyle = '#160d0a';
   ctx.lineWidth = 2.5;
   ctx.beginPath();
-  ctx.moveTo(-34, 0);
-  ctx.lineTo(35, 0);
-  ctx.lineTo(40 + apronSway, 45);
-  ctx.lineTo(-36 + apronSway, 45);
+  ctx.moveTo(-46, 0);
+  ctx.lineTo(48, 0);
+  ctx.lineTo(54 + apronSway, 45);
+  ctx.lineTo(-50 + apronSway, 45);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
 
   // Apron pocket & trim hem
   ctx.fillStyle = '#2c1913';
-  roundRectPath(ctx, 6 + apronSway * 0.5, 13, 20, 17, 2);
+  roundRectPath(ctx, 10 + apronSway * 0.5, 13, 24, 17, 2);
   ctx.fill();
   ctx.stroke();
 
   ctx.strokeStyle = colors.trim;
   ctx.lineWidth = 3.4;
   ctx.beginPath();
-  ctx.moveTo(-33 + apronSway, 40);
-  ctx.lineTo(37 + apronSway, 40);
+  ctx.moveTo(-47 + apronSway, 40);
+  ctx.lineTo(51 + apronSway, 40);
   ctx.stroke();
 
-  // Wide heavy forge belt & buckle
+  // Extra-wide heavy forge belt & buckle
   ctx.fillStyle = '#261814';
   ctx.strokeStyle = '#140a08';
   ctx.lineWidth = 2.2;
-  roundRectPath(ctx, -36, -7, 74, 14, 3);
+  roundRectPath(ctx, -49, -7, 100, 15, 3);
   ctx.fill();
   ctx.stroke();
 
   ctx.fillStyle = colors.trim;
-  roundRectPath(ctx, -3, -10, 22, 20, 3);
+  roundRectPath(ctx, -5, -11, 26, 22, 3);
   ctx.fill();
   ctx.stroke();
   ctx.fillStyle = '#261814';
-  roundRectPath(ctx, 2, -5, 12, 10, 1.5);
+  roundRectPath(ctx, 1, -5.5, 14, 11, 1.5);
   ctx.fill();
 
   // Warm rim light along torso & apron front edge
@@ -1990,14 +1998,14 @@ function drawBramCharacter(ctx, f, pose, colors, forgeRatio, forgeFull, time) {
   ctx.lineWidth = 2;
   ctx.lineCap = 'round';
   ctx.beginPath();
-  ctx.moveTo(52, -pose.torsoLen + 7);
-  ctx.quadraticCurveTo(47, -pose.torsoLen * 0.45, 35, -8);
-  ctx.moveTo(35, 8);
-  ctx.lineTo(39 + apronSway, 43);
+  ctx.moveTo(66, -pose.torsoLen + 7);
+  ctx.quadraticCurveTo(65, -pose.torsoLen * 0.42, 47, -8);
+  ctx.moveTo(47, 9);
+  ctx.lineTo(52 + apronSway, 43);
   ctx.stroke();
   ctx.restore();
 
-  // Head: blacksmith crested helm + steel visor + glowing eye slit + beard/hair mass below
+  // Head: flat-topped rectangular forge great-helm + wide brim + heavy cheek plates
   ctx.save();
   ctx.translate(3, -pose.torsoLen - 10);
   ctx.rotate(pose.headTilt);
@@ -2007,12 +2015,12 @@ function drawBramCharacter(ctx, f, pose, colors, forgeRatio, forgeFull, time) {
   ctx.strokeStyle = '#1a1410';
   ctx.lineWidth = 2.2;
   ctx.beginPath();
-  ctx.moveTo(-21, -2);
-  ctx.lineTo(-26, 12);
-  ctx.lineTo(-17, 17);
-  ctx.lineTo(-12, 13);
-  ctx.lineTo(-7, 16);
-  ctx.lineTo(-4, 4);
+  ctx.moveTo(-26, 0);
+  ctx.lineTo(-33, 13);
+  ctx.lineTo(-23, 19);
+  ctx.lineTo(-17, 14);
+  ctx.lineTo(-11, 18);
+  ctx.lineTo(-7, 5);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
@@ -2022,112 +2030,124 @@ function drawBramCharacter(ctx, f, pose, colors, forgeRatio, forgeFull, time) {
   ctx.strokeStyle = '#140a08';
   ctx.lineWidth = 2.2;
   ctx.beginPath();
-  ctx.moveTo(-9, 3);
-  ctx.lineTo(20, 1);
-  ctx.lineTo(25, 19);
-  ctx.lineTo(17, 31);
-  ctx.lineTo(10, 25);
-  ctx.lineTo(3, 30);
-  ctx.lineTo(-5, 19);
+  ctx.moveTo(-12, 4);
+  ctx.lineTo(23, 2);
+  ctx.lineTo(27, 20);
+  ctx.lineTo(20, 31);
+  ctx.lineTo(11, 26);
+  ctx.lineTo(2, 31);
+  ctx.lineTo(-8, 21);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
 
   ctx.fillStyle = colors.trim;
-  roundRectPath(ctx, 6, 17, 14, 5, 1.5);
+  roundRectPath(ctx, 5, 17, 16, 5.5, 1.5);
   ctx.fill();
   ctx.stroke();
 
-  // Forged helm crest on top (breaks round head silhouette)
-  ctx.fillStyle = '#383f52';
-  ctx.strokeStyle = '#101218';
-  ctx.lineWidth = 2.2;
-  ctx.beginPath();
-  ctx.moveTo(-13, -18);
-  ctx.lineTo(-6, -30);
-  ctx.lineTo(11, -31);
-  ctx.lineTo(16, -19);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-
-  ctx.strokeStyle = colors.trim;
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.moveTo(-5, -29);
-  ctx.lineTo(10, -30);
-  ctx.lineTo(14, -21);
-  ctx.stroke();
-
-  // Angular dark-steel blacksmith helm skull & neck guard
+  // Rectangular dark-steel bucket helm skull (vertical walls, flat roof, zero taper)
   ctx.fillStyle = '#282d3a';
   ctx.strokeStyle = '#101218';
-  ctx.lineWidth = 2.4;
+  ctx.lineWidth = 2.5;
   ctx.beginPath();
-  ctx.moveTo(-22, 6);
-  ctx.lineTo(-20, -10);
-  ctx.lineTo(-14, -20);
-  ctx.lineTo(0, -23);
-  ctx.lineTo(15, -19);
-  ctx.lineTo(19, -8);
-  ctx.lineTo(17, 6);
+  ctx.moveTo(-27, 9);
+  ctx.lineTo(-27, -25);
+  ctx.lineTo(26, -25);
+  ctx.lineTo(26, 9);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
 
-  // Bolted steel visor plate over upper face
+  // Heavy flat-topped anvil crown slab (wide flat horizontal top edge, no point)
+  ctx.fillStyle = '#383f52';
+  ctx.strokeStyle = '#101218';
+  ctx.lineWidth = 2.4;
+  roundRectPath(ctx, -29, -26, 57, 7.5, 1.5);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = colors.trim;
+  ctx.fillRect(-26, -23.8, 51, 2.6);
+
+  // Bolted squared steel visor plate over face
   ctx.fillStyle = '#3a4154';
   ctx.strokeStyle = '#101218';
   ctx.lineWidth = 2.4;
   ctx.beginPath();
-  ctx.moveTo(-10, -12);
-  ctx.lineTo(19, -13);
-  ctx.lineTo(23, -3);
-  ctx.lineTo(21, 9);
-  ctx.lineTo(4, 11);
-  ctx.lineTo(-10, 5);
+  ctx.moveTo(-11, -11);
+  ctx.lineTo(27, -11);
+  ctx.lineTo(27, 10);
+  ctx.lineTo(-8, 10);
+  ctx.lineTo(-11, 4);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
 
-  // Visor hinge rivet & vertical breather vents
+  // Heavy side cheek plates (rear-side jowl plate + front jaw flange for rectangular head block)
+  ctx.fillStyle = '#2f3648';
+  ctx.strokeStyle = '#101218';
+  ctx.lineWidth = 2.4;
+  roundRectPath(ctx, -30, -9, 22, 24, 2);
+  ctx.fill();
+  ctx.stroke();
+
+  roundRectPath(ctx, 20, -1, 9, 15, 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Wide horizontal forged-steel brim line projecting past both sides
+  ctx.fillStyle = '#41495e';
+  ctx.strokeStyle = '#101218';
+  ctx.lineWidth = 2.4;
+  roundRectPath(ctx, -34, -13, 68, 5.2, 1.5);
+  ctx.fill();
+  ctx.stroke();
+
+  // Cheek-plate & visor rivets + vertical breather vents
   ctx.fillStyle = colors.trim;
   ctx.beginPath();
-  ctx.arc(-5, -3, 2.5, 0, Math.PI * 2);
+  ctx.arc(-24, -2, 2.2, 0, Math.PI * 2);
+  ctx.arc(-24, 9, 2.2, 0, Math.PI * 2);
+  ctx.arc(-13, -2, 2.3, 0, Math.PI * 2);
+  ctx.arc(24.5, 6, 2, 0, Math.PI * 2);
   ctx.fill();
 
   ctx.fillStyle = '#12151e';
-  ctx.fillRect(8, 2, 2.4, 6);
-  ctx.fillRect(13, 1.5, 2.4, 6);
-  ctx.fillRect(17.5, 1, 2.2, 5.5);
+  ctx.fillRect(4, 1.5, 2.6, 6.2);
+  ctx.fillRect(9.5, 1.5, 2.6, 6.2);
+  ctx.fillRect(15, 1.5, 2.6, 6.2);
 
   // Narrow glowing eye slit (forge color when forgeFull, trim otherwise)
   ctx.fillStyle = '#101219';
-  ctx.fillRect(2, -7.5, 18, 5.5);
+  ctx.fillRect(1, -7.5, 23, 5.5);
 
   const eyeGlowColor = forgeFull ? colors.glow : colors.trim;
   ctx.save();
   ctx.shadowColor = eyeGlowColor;
   ctx.shadowBlur = forgeFull ? 12 : 6;
   ctx.fillStyle = eyeGlowColor;
-  ctx.fillRect(4, -6.2, 15, 3);
+  ctx.fillRect(3, -6.2, 19, 3);
   if (forgeFull) {
     ctx.fillStyle = '#fff3e0';
-    ctx.fillRect(7, -5.5, 10, 1.6);
+    ctx.fillRect(6, -5.5, 13, 1.6);
   }
   ctx.restore();
 
-  // Warm rim light on helmet crest & visor front
+  // Warm rim light on flat helm top, wide brim edge & squared visor front
   ctx.save();
   ctx.strokeStyle = rimColor;
   ctx.lineWidth = 2;
   ctx.lineCap = 'round';
   ctx.beginPath();
-  ctx.moveTo(10, -30);
-  ctx.lineTo(15, -20);
-  ctx.moveTo(19, -12);
-  ctx.lineTo(22.5, -3);
-  ctx.lineTo(20.5, 8);
+  ctx.moveTo(8, -25);
+  ctx.lineTo(27, -25);
+  ctx.lineTo(27, -19);
+  ctx.moveTo(23, -12);
+  ctx.lineTo(33, -12);
+  ctx.lineTo(33, -8.5);
+  ctx.moveTo(26.5, -7);
+  ctx.lineTo(26.5, 12);
   ctx.stroke();
   ctx.restore();
 
@@ -2164,70 +2184,82 @@ function drawBramCharacter(ctx, f, pose, colors, forgeRatio, forgeFull, time) {
     ctx.restore();
   }
 
-  // Big domed steel pauldron plate (~r25) covering front shoulder + upper arm
+  // Bigger, squarer steel pauldron (~r31 block, flatter top, wider lame underneath)
   {
     const upperArmAngle = Math.atan2(frontElbow.y - frontShY, frontElbow.x - frontShX);
     const armLift = clamp(upperArmAngle - Math.PI * 0.5, -1.35, 0.65);
     const pauldronRot = pose.torsoLean * 0.7 + armLift * 0.25;
 
     ctx.save();
-    ctx.translate(frontShX - 1, frontShY - 3);
+    ctx.translate(frontShX + 8, frontShY - 4);
     ctx.rotate(pauldronRot);
 
-    // Lower overlapping upper-arm steel lame
+    // Wider lower overlapping upper-arm steel lame
     ctx.fillStyle = '#232836';
     ctx.strokeStyle = '#101218';
-    ctx.lineWidth = 2.4;
+    ctx.lineWidth = 2.5;
     ctx.beginPath();
-    ctx.moveTo(-21, 5);
-    ctx.quadraticCurveTo(1, 13, 23, 4);
-    ctx.lineTo(19, 16);
-    ctx.quadraticCurveTo(0, 24, -18, 15);
+    ctx.moveTo(-27, 6);
+    ctx.lineTo(31, 5);
+    ctx.lineTo(27, 20);
+    ctx.quadraticCurveTo(2, 25, -24, 19);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
 
-    // Main r25 domed steel pauldron plate
+    // Main ~r31 squared flat-topped steel pauldron slab
     ctx.fillStyle = '#2f3546';
     ctx.strokeStyle = '#101218';
     ctx.lineWidth = 2.6;
     ctx.beginPath();
-    ctx.arc(0, 2, 25, Math.PI * 0.94, Math.PI * 2.06, false);
-    ctx.quadraticCurveTo(25, 10, 21, 11);
-    ctx.quadraticCurveTo(0, 17, -21, 10);
+    ctx.moveTo(-30, 10);
+    ctx.lineTo(-29, -15);
+    ctx.lineTo(-20, -25);
+    ctx.lineTo(24, -25);
+    ctx.lineTo(33, -14);
+    ctx.lineTo(34, 10);
+    ctx.quadraticCurveTo(2, 16, -30, 10);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
 
-    // Upper steel dome sheen
+    // Squared upper steel bevel sheen
     ctx.fillStyle = '#434b62';
     ctx.beginPath();
-    ctx.arc(1, -1, 19, Math.PI * 1.08, Math.PI * 1.94, false);
-    ctx.quadraticCurveTo(0, -10, -17, -4);
+    ctx.moveTo(-23, -12);
+    ctx.lineTo(-17, -21);
+    ctx.lineTo(21, -21);
+    ctx.lineTo(27, -12);
+    ctx.lineTo(20, -6);
+    ctx.lineTo(-16, -6);
     ctx.closePath();
     ctx.fill();
 
     // Trim edge & rivets
     ctx.strokeStyle = colors.trim;
-    ctx.lineWidth = 3;
+    ctx.lineWidth = 3.2;
     ctx.beginPath();
-    ctx.moveTo(-22, 9);
-    ctx.quadraticCurveTo(0, 16, 22, 9);
+    ctx.moveTo(-28, 9);
+    ctx.quadraticCurveTo(2, 15, 32, 9);
     ctx.stroke();
 
     ctx.fillStyle = colors.trim;
     ctx.beginPath();
-    ctx.arc(-14, 5, 2.3, 0, Math.PI * 2);
-    ctx.arc(0, 8, 2.3, 0, Math.PI * 2);
-    ctx.arc(14, 5, 2.3, 0, Math.PI * 2);
+    ctx.arc(-18, 5, 2.4, 0, Math.PI * 2);
+    ctx.arc(-5, 7.5, 2.4, 0, Math.PI * 2);
+    ctx.arc(9, 7.5, 2.4, 0, Math.PI * 2);
+    ctx.arc(22, 5, 2.4, 0, Math.PI * 2);
     ctx.fill();
 
-    // Warm rim light on pauldron front dome
+    // Warm rim light on squared pauldron flat top & front bevel
     ctx.strokeStyle = rimColor;
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 2.2;
     ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.arc(0, 2, 23.5, -Math.PI * 0.45, Math.PI * 0.08, false);
+    ctx.moveTo(2, -23.5);
+    ctx.lineTo(23, -23.5);
+    ctx.lineTo(31.5, -13.5);
+    ctx.lineTo(32.5, 8);
     ctx.stroke();
 
     ctx.restore();
@@ -2289,8 +2321,11 @@ function drawVeskCharacter(ctx, f, pose, colors, forgeRatio, forgeFull, time) {
       drawVeskSpear(ctx, 12, 4, -0.06, colors, forgeRatio, forgeFull, time, true);
     }
 
-    drawTaperedLimb(ctx, -8, -3, 58, 1, 12, 8.5, '#0b3844');
-    drawTaperedLimb(ctx, -2, 2, 68, 5, 12.5, 8.8, colors.body);
+    // Rev3 (panel penutup): fallen pose bent — knees folded up, not a straight plank.
+    drawTaperedLimb(ctx, -8, -3, 30, -20, 12, 10, '#0b3844');
+    drawTaperedLimb(ctx, 30, -20, 52, -2, 10, 8.5, '#0b3844');
+    drawTaperedLimb(ctx, -2, 2, 36, -18, 12.5, 10, colors.body);
+    drawTaperedLimb(ctx, 36, -18, 60, 0, 10, 8.8, colors.body);
 
     ctx.fillStyle = colors.body;
     ctx.strokeStyle = '#08181f';
@@ -2658,7 +2693,14 @@ const VISUAL_SCALE = 1.5;
 export function drawFighter(ctx, f, time = 0) {
   if (!f) return;
   const def = f.def || DEFAULT_BRAM;
-  const isVesk = def.name === 'VESK' || (typeof def.width === 'number' && def.width < 80);
+  // Rev3 root-cause fix (01:40 WIB): name is the ONLY classifier. The old
+  // `def.width < 80` fallback misclassified BRAM as VESK because the live
+  // config gives BRAM width 66 (DEFAULT_BRAM is 92) — so every live BRAM
+  // render went through drawVeskCharacter (slim body, pointed hood, twin
+  // spears) in BRAM's colors. That was the "BRAM holds spears" bug in every
+  // screenshot. VESK's own config width is 52, so the heuristic was never
+  // needed: name 'VESK' is authoritative.
+  const isVesk = def.name === 'VESK';
   const fallback = isVesk ? DEFAULT_VESK : DEFAULT_BRAM;
   const colors = {
     body: def.colors?.body || fallback.colors.body,

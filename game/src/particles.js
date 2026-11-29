@@ -69,15 +69,15 @@ export class Particles {
     const guardCyan = '#7be6ff';
     const guardWhite = '#eefcff';
 
-    // Crisp guard shockwave ring
+    // Crisp guard shockwave ring — rev3 (panel penutup): thicker at the impact point
     this._push({
       kind: 'ring',
       x,
       y,
       radius: 8,
       startRadius: 8,
-      endRadius: 46,
-      lineWidth: 3.5,
+      endRadius: 58,
+      lineWidth: 6,
       color: guardCyan,
       life: 0,
       maxLife: 13,
@@ -89,7 +89,7 @@ export class Particles {
       kind: 'glint',
       x,
       y,
-      size: 22,
+      size: 30,
       angle: (rand() - 0.5) * 0.5,
       color: guardWhite,
       accentColor: guardCyan,
@@ -99,7 +99,7 @@ export class Particles {
     });
 
     // Deflected steel sparks
-    for (let i = 0; i < 12; i++) {
+    for (let i = 0; i < 18; i++) {
       const angle = rand() * TWO_PI;
       const speed = 2.8 + rand() * 5.2;
       this._push({
