@@ -277,8 +277,8 @@ function drawSingleFurnaceTower(ctx, centerX, side, time) {
   ctx.translate(centerX, 0);
 
   const crownGlow = ctx.createRadialGradient(0, 88, 8, 0, 88, 120);
-  crownGlow.addColorStop(0, hexToRgba(COLORS.lavaBright, 0.5 * flicker));
-  crownGlow.addColorStop(0.45, hexToRgba(COLORS.lava, 0.25 * flicker));
+  crownGlow.addColorStop(0, hexToRgba(COLORS.lavaBright, 0.32 * flicker));
+  crownGlow.addColorStop(0.45, hexToRgba(COLORS.lava, 0.16 * flicker));
   crownGlow.addColorStop(1, 'rgba(255, 90, 0, 0)');
   ctx.fillStyle = crownGlow;
   ctx.fillRect(-130, 0, 260, 210);
@@ -295,11 +295,21 @@ function drawSingleFurnaceTower(ctx, centerX, side, time) {
     ctx.fill();
   }
 
+  // Panel fix 29 Nov 2026: dim the background fire and darken the wall behind
+  // BRAM (left tower) so the fighters separate from the backdrop; break the
+  // mirror symmetry between the two towers.
   const bodyGrad = ctx.createLinearGradient(-115, 0, 115, 0);
-  bodyGrad.addColorStop(0, '#1a1d24');
-  bodyGrad.addColorStop(0.3, COLORS.metal);
-  bodyGrad.addColorStop(0.7, '#353a47');
-  bodyGrad.addColorStop(1, '#181a21');
+  if (side < 0) {
+    bodyGrad.addColorStop(0, '#121419');
+    bodyGrad.addColorStop(0.3, '#2a2e38');
+    bodyGrad.addColorStop(0.7, '#262a33');
+    bodyGrad.addColorStop(1, '#121419');
+  } else {
+    bodyGrad.addColorStop(0, '#1a1d24');
+    bodyGrad.addColorStop(0.3, COLORS.metal);
+    bodyGrad.addColorStop(0.7, '#353a47');
+    bodyGrad.addColorStop(1, '#181a21');
+  }
   ctx.fillStyle = bodyGrad;
   ctx.beginPath();
   ctx.moveTo(-62, 95);
@@ -347,8 +357,8 @@ function drawSingleFurnaceTower(ctx, centerX, side, time) {
   const mouthBot = 446;
 
   const mouthAura = ctx.createRadialGradient(0, 385, 18, 0, 385, 165);
-  mouthAura.addColorStop(0, hexToRgba(COLORS.lavaBright, 0.62 * flicker));
-  mouthAura.addColorStop(0.45, hexToRgba(COLORS.lava, 0.32 * flicker));
+  mouthAura.addColorStop(0, hexToRgba(COLORS.lavaBright, 0.42 * flicker));
+  mouthAura.addColorStop(0.45, hexToRgba(COLORS.lava, 0.2 * flicker));
   mouthAura.addColorStop(1, 'rgba(255, 90, 0, 0)');
   ctx.fillStyle = mouthAura;
   ctx.beginPath();
@@ -386,7 +396,7 @@ function drawSingleFurnaceTower(ctx, centerX, side, time) {
     const fx = xNorm * (mouthW - 8);
     const wave1 = Math.sin(time * 9.2 + f * 1.35 + phaseOffset);
     const wave2 = Math.sin(time * 15.4 - f * 2.05 + phaseOffset);
-    const flameH = 58 + (1 - Math.abs(xNorm) * 0.45) * 52 + (wave1 * 14 + wave2 * 8);
+    const flameH = (46 + (1 - Math.abs(xNorm) * 0.45) * 42 + (wave1 * 14 + wave2 * 8)) * (side < 0 ? 1 : 0.88);
     const tipSway = wave1 * 9;
 
     ctx.fillStyle = f % 2 === 0 ? COLORS.lavaBright : COLORS.forge;
@@ -397,7 +407,7 @@ function drawSingleFurnaceTower(ctx, centerX, side, time) {
     ctx.closePath();
     ctx.fill();
 
-    ctx.fillStyle = 'rgba(255, 243, 224, 0.78)';
+    ctx.fillStyle = 'rgba(255, 243, 224, 0.55)';
     ctx.beginPath();
     ctx.moveTo(fx - 8, mouthBot + 4);
     ctx.quadraticCurveTo(fx - 3, mouthBot - flameH * 0.32, fx + tipSway * 0.5, mouthBot - flameH * 0.56);
@@ -727,7 +737,9 @@ function drawWallBrazierPost(ctx, x, floorY, time, phase) {
 function drawStage(ctx, time) {
   drawSkyAndDistantSilhouettes(ctx, time);
   drawSingleFurnaceTower(ctx, 175, -1, time);
-  drawSingleFurnaceTower(ctx, STAGE.width - 175, 1, time);
+  // Panel fix 29 Nov 2026: right tower sits slightly off-mirror so the stage
+  // does not read as a mirrored pair (left flames also burn taller/darker).
+  drawSingleFurnaceTower(ctx, STAGE.width - 163, 1, time);
   drawLavaAtBottom(ctx, time);
   drawBridgePlatform(ctx, time);
 }
@@ -1165,10 +1177,10 @@ function drawBramHammer(ctx, handX, handY, angle, colors, forgeRatio, forgeFull,
 
   if (forgeRatio > 0.01) {
     const pulse = forgeFull ? (0.85 + 0.15 * Math.sin(time * 12)) : 1;
-    const auraR = (28 + forgeRatio * 38) * pulse;
-    const aura = ctx.createRadialGradient(headDist, 0, 6, headDist, 0, auraR);
-    aura.addColorStop(0, hexToRgba('#fff3e0', 0.45 * forgeRatio * pulse));
-    aura.addColorStop(0.45, hexToRgba(colors.glow, (0.35 + 0.45 * forgeRatio) * pulse));
+    const auraR = (58 + forgeRatio * 54) * pulse;
+    const aura = ctx.createRadialGradient(headDist, 0, 12, headDist, 0, auraR);
+    aura.addColorStop(0, hexToRgba('#fff3e0', clamp(0.48 * forgeRatio * pulse, 0, 1)));
+    aura.addColorStop(0.48, hexToRgba(colors.glow, clamp((0.35 + 0.45 * forgeRatio) * pulse, 0, 1)));
     aura.addColorStop(1, hexToRgba(colors.glow, 0));
     ctx.fillStyle = aura;
     ctx.beginPath();
@@ -1176,65 +1188,191 @@ function drawBramHammer(ctx, handX, handY, angle, colors, forgeRatio, forgeFull,
     ctx.fill();
   }
 
+  // Heavy charred-oak haft
   ctx.fillStyle = '#4a2c1d';
   ctx.strokeStyle = '#140c08';
-  ctx.lineWidth = 2.4;
-  roundRectPath(ctx, pommelDist, -5, headDist + 6 - pommelDist, 10, 3);
+  ctx.lineWidth = 2.6;
+  roundRectPath(ctx, pommelDist, -7, headDist + 10 - pommelDist, 14, 4);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = '#663d28';
+  ctx.fillRect(pommelDist + 6, -4.5, headDist - pommelDist - 6, 3);
+
+  // Heavy pommel cap and thicker handle bands
+  ctx.fillStyle = '#2d313d';
+  ctx.strokeStyle = '#140c08';
+  ctx.lineWidth = 2.2;
+  roundRectPath(ctx, pommelDist - 7, -11, 14, 22, 3);
   ctx.fill();
   ctx.stroke();
 
   ctx.fillStyle = colors.trim;
-  ctx.fillRect(pommelDist - 4, -7.5, 9, 15);
-  ctx.fillRect(-12, -5.5, 5, 11);
-  ctx.fillRect(24, -5.5, 5, 11);
+  ctx.fillRect(pommelDist - 3, -9.5, 7, 19);
+
+  roundRectPath(ctx, -18, -8.5, 9, 17, 1.5);
+  ctx.fill();
+  ctx.stroke();
+
+  roundRectPath(ctx, 12, -8.5, 9, 17, 1.5);
+  ctx.fill();
+  ctx.stroke();
+
+  // Reinforced neck bolster collar
+  ctx.fillStyle = colors.trim;
+  roundRectPath(ctx, 22, -11.5, 9, 23, 2);
+  ctx.fill();
+  ctx.stroke();
 
   ctx.save();
   ctx.translate(headDist, 0);
+
+  // Top shaft locking lug
+  ctx.fillStyle = '#3a4052';
+  ctx.strokeStyle = '#12141a';
+  ctx.lineWidth = 2.4;
+  roundRectPath(ctx, 45, -9, 8, 18, 2);
+  ctx.fill();
+  ctx.stroke();
+
   if (forgeRatio > 0.05) {
     ctx.shadowColor = colors.glow;
-    ctx.shadowBlur = 8 + forgeRatio * 22;
+    ctx.shadowBlur = 12 + forgeRatio * 26;
   }
 
-  ctx.fillStyle = '#2d313d';
-  ctx.strokeStyle = '#12141a';
-  ctx.lineWidth = 2.6;
+  // Massive ~92x96 forged steel warhammer block
+  ctx.fillStyle = '#2b2f3c';
+  ctx.strokeStyle = '#111319';
+  ctx.lineWidth = 3;
   ctx.beginPath();
-  ctx.moveTo(-18, -24);
-  ctx.lineTo(18, -24);
-  ctx.lineTo(23, -17);
-  ctx.lineTo(23, 17);
-  ctx.lineTo(18, 24);
-  ctx.lineTo(-18, 24);
-  ctx.lineTo(-23, 17);
-  ctx.lineTo(-23, -17);
+  ctx.moveTo(-36, -48);
+  ctx.lineTo(36, -48);
+  ctx.lineTo(46, -34);
+  ctx.lineTo(46, 34);
+  ctx.lineTo(36, 48);
+  ctx.lineTo(-36, 48);
+  ctx.lineTo(-46, 34);
+  ctx.lineTo(-46, -34);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
   ctx.shadowBlur = 0;
 
-  ctx.fillStyle = '#50576b';
-  ctx.fillRect(-16, -27, 32, 5);
-  ctx.fillRect(-16, 22, 32, 5);
+  // Chamfered steel facet sheen
+  ctx.fillStyle = '#393f52';
+  ctx.beginPath();
+  ctx.moveTo(-33, -43);
+  ctx.lineTo(33, -43);
+  ctx.lineTo(41, -31);
+  ctx.lineTo(41, 0);
+  ctx.lineTo(-41, 0);
+  ctx.lineTo(-41, -31);
+  ctx.closePath();
+  ctx.fill();
 
+  // Heavy hardened striking faces
+  ctx.fillStyle = '#535b72';
+  ctx.strokeStyle = '#111319';
+  ctx.lineWidth = 2.4;
+  roundRectPath(ctx, -36, -54, 72, 10, 2.5);
+  ctx.fill();
+  ctx.stroke();
+  roundRectPath(ctx, -36, 44, 72, 10, 2.5);
+  ctx.fill();
+  ctx.stroke();
+
+  // Thick waist trim band
   ctx.fillStyle = colors.trim;
-  ctx.fillRect(-23, -4, 46, 8);
+  ctx.fillRect(-46, -7.5, 92, 15);
+  ctx.strokeStyle = '#140c08';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(-46, -7.5, 92, 15);
+
+  // Recessed forge cheek plate
+  ctx.fillStyle = '#1b1e28';
+  ctx.strokeStyle = '#101218';
+  ctx.lineWidth = 2.2;
+  roundRectPath(ctx, -34, -36, 68, 72, 5);
+  ctx.fill();
+  ctx.stroke();
 
   if (forgeRatio > 0.01) {
-    ctx.fillStyle = hexToRgba(colors.glow, 0.22 + 0.65 * forgeRatio);
-    roundRectPath(ctx, -20, -22, 40, 44, 4);
+    ctx.fillStyle = hexToRgba(colors.glow, clamp(0.16 + 0.56 * forgeRatio, 0, 1));
+    roundRectPath(ctx, -32, -34, 64, 68, 4);
     ctx.fill();
 
-    ctx.strokeStyle = forgeFull ? '#fff3e0' : hexToRgba(colors.trim, 0.35 + 0.65 * forgeRatio);
-    ctx.lineWidth = 2.6;
-    ctx.beginPath();
-    ctx.moveTo(-11, -15);
-    ctx.lineTo(11, -15);
-    ctx.moveTo(0, -15);
-    ctx.lineTo(0, 15);
-    ctx.moveTo(-11, 15);
-    ctx.lineTo(11, 15);
-    ctx.stroke();
+    // Glowing striking-face heat vents
+    const seamColor = forgeFull ? '#fff3e0' : hexToRgba(colors.glow, clamp(0.35 + 0.65 * forgeRatio, 0, 1));
+    ctx.fillStyle = seamColor;
+    ctx.fillRect(-28, -42, 56, 3.5);
+    ctx.fillRect(-28, 38.5, 56, 3.5);
   }
+
+  // Glowing anvil-face inlay on cheek (always carved, blazing bright at high forgeRatio)
+  const pulseGlow = forgeFull ? (0.88 + 0.12 * Math.sin(time * 14)) : 1;
+  const inlayAlpha = clamp((0.28 + 0.72 * forgeRatio) * pulseGlow, 0, 1);
+  ctx.save();
+  if (forgeRatio > 0.15) {
+    ctx.shadowColor = colors.glow;
+    ctx.shadowBlur = 6 + forgeRatio * 18;
+  }
+  ctx.fillStyle = forgeFull
+    ? '#fff3e0'
+    : hexToRgba(colors.glow, inlayAlpha);
+  ctx.strokeStyle = forgeFull
+    ? '#fff3e0'
+    : (forgeRatio > 0.45 ? hexToRgba('#fff3e0', clamp(forgeRatio * 0.9, 0, 1)) : colors.trim);
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.moveTo(-26, -15);
+  ctx.lineTo(-18, -18);
+  ctx.lineTo(14, -18);
+  ctx.lineTo(30, -11);
+  ctx.lineTo(13, -5);
+  ctx.quadraticCurveTo(6, 3, 18, 13);
+  ctx.lineTo(22, 14);
+  ctx.lineTo(22, 20);
+  ctx.lineTo(-22, 20);
+  ctx.lineTo(-22, 14);
+  ctx.lineTo(-17, 13);
+  ctx.quadraticCurveTo(-6, 3, -13, -6);
+  ctx.lineTo(-26, -9);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  if (forgeRatio > 0.3 && !forgeFull) {
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = hexToRgba('#fff3e0', clamp((forgeRatio - 0.3) * 1.15, 0, 0.88));
+    ctx.beginPath();
+    ctx.moveTo(-16, -14);
+    ctx.lineTo(12, -14);
+    ctx.lineTo(22, -11);
+    ctx.lineTo(11, -7);
+    ctx.quadraticCurveTo(3, 3, 13, 15);
+    ctx.lineTo(-13, 15);
+    ctx.quadraticCurveTo(-3, 3, -11, -7);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+
+  // Corner steel rivets and subtle front bevel highlight
+  ctx.fillStyle = colors.trim;
+  ctx.beginPath();
+  ctx.arc(-28, -30, 2.5, 0, Math.PI * 2);
+  ctx.arc(28, -30, 2.5, 0, Math.PI * 2);
+  ctx.arc(-28, 30, 2.5, 0, Math.PI * 2);
+  ctx.arc(28, 30, 2.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.strokeStyle = hexToRgba('#fff3e0', 0.65);
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.moveTo(35, -46);
+  ctx.lineTo(44, -33);
+  ctx.lineTo(44, 33);
+  ctx.stroke();
 
   ctx.restore();
   ctx.restore();
@@ -1243,11 +1381,10 @@ function drawBramHammer(ctx, handX, handY, angle, colors, forgeRatio, forgeFull,
     drawWeaponEmberHints(ctx, headX, headY, colors, time);
   }
 }
-
 function drawVeskSpear(ctx, handX, handY, angle, colors, forgeRatio, forgeFull, time, isPrimary) {
   const tipDist = isPrimary ? 86 : 74;
   const buttDist = -52;
-  const bladeLen = 36;
+  const bladeLen = 52;
   const cosA = Math.cos(angle);
   const sinA = Math.sin(angle);
   const tipX = handX + cosA * (tipDist + bladeLen * 0.5);
@@ -1258,88 +1395,101 @@ function drawVeskSpear(ctx, handX, handY, angle, colors, forgeRatio, forgeFull, 
   ctx.rotate(angle);
 
   if (forgeRatio > 0.01) {
-    const pulse = forgeFull ? (0.85 + 0.15 * Math.sin(time * 13 + (isPrimary ? 0 : 1.5))) : 1;
-    const auraR = (22 + forgeRatio * 30) * pulse;
-    const aura = ctx.createRadialGradient(tipDist + 14, 0, 3, tipDist + 14, 0, auraR);
-    aura.addColorStop(0, hexToRgba('#ffffff', 0.45 * forgeRatio * pulse));
-    aura.addColorStop(0.5, hexToRgba(colors.glow, (0.32 + 0.48 * forgeRatio) * pulse));
+    const pulse = forgeFull ? (0.88 + 0.12 * Math.sin(time * 13 + (isPrimary ? 0 : 1.5))) : 1;
+    const auraR = (9 + forgeRatio * 12) * pulse;
+    ctx.save();
+    ctx.translate(tipDist + bladeLen * 0.44, 0);
+    ctx.scale(1.85, 0.48);
+    const aura = ctx.createRadialGradient(0, 0, 1.5, 0, 0, auraR);
+    aura.addColorStop(0, hexToRgba('#ffffff', 0.22 * forgeRatio * pulse));
+    aura.addColorStop(0.45, hexToRgba(colors.glow, (0.16 + 0.28 * forgeRatio) * pulse));
     aura.addColorStop(1, hexToRgba(colors.glow, 0));
     ctx.fillStyle = aura;
     ctx.beginPath();
-    ctx.arc(tipDist + 14, 0, auraR, 0, Math.PI * 2);
+    ctx.arc(0, 0, auraR, 0, Math.PI * 2);
     ctx.fill();
+    ctx.restore();
   }
 
   const tasselWave = Math.sin(time * 11 + (isPrimary ? 0 : 2)) * 5;
   ctx.strokeStyle = colors.trim;
-  ctx.lineWidth = 3;
+  ctx.lineWidth = 2.4;
   ctx.beginPath();
-  ctx.moveTo(tipDist - 6, 2);
-  ctx.quadraticCurveTo(tipDist - 18, 12 + tasselWave, tipDist - 28, 8 + tasselWave * 1.3);
+  ctx.moveTo(tipDist - 6, 1.8);
+  ctx.quadraticCurveTo(tipDist - 18, 11 + tasselWave, tipDist - 28, 7.5 + tasselWave * 1.3);
   ctx.stroke();
 
   ctx.fillStyle = '#1f3640';
   ctx.strokeStyle = '#0c161c';
-  ctx.lineWidth = 2;
-  roundRectPath(ctx, buttDist, -3, tipDist - buttDist, 6, 2);
+  ctx.lineWidth = 1.7;
+  roundRectPath(ctx, buttDist, -2.2, tipDist - buttDist, 4.4, 1.8);
   ctx.fill();
   ctx.stroke();
 
   ctx.fillStyle = colors.trim;
-  ctx.fillRect(-8, -3.5, 14, 7);
+  ctx.fillRect(-8, -2.8, 14, 5.6);
   ctx.beginPath();
-  ctx.moveTo(buttDist, -3.5);
-  ctx.lineTo(buttDist - 10, 0);
-  ctx.lineTo(buttDist, 3.5);
+  ctx.moveTo(buttDist, -2.8);
+  ctx.lineTo(buttDist - 12, 0);
+  ctx.lineTo(buttDist, 2.8);
   ctx.closePath();
   ctx.fill();
 
   ctx.save();
   ctx.translate(tipDist, 0);
+  ctx.lineJoin = 'miter';
+  ctx.miterLimit = 10;
   if (forgeRatio > 0.05) {
     ctx.shadowColor = colors.glow;
-    ctx.shadowBlur = 7 + forgeRatio * 20;
+    ctx.shadowBlur = 3 + forgeRatio * 9;
   }
 
   ctx.fillStyle = colors.trim;
   ctx.beginPath();
-  ctx.moveTo(-4, -9);
-  ctx.lineTo(6, -3);
-  ctx.lineTo(6, 3);
-  ctx.lineTo(-4, 9);
+  ctx.moveTo(-4, -6.5);
+  ctx.lineTo(8, -2.2);
+  ctx.lineTo(8, 2.2);
+  ctx.lineTo(-4, 6.5);
   ctx.closePath();
   ctx.fill();
 
   ctx.fillStyle = '#b9d8e2';
   ctx.strokeStyle = '#102129';
-  ctx.lineWidth = 2;
+  ctx.lineWidth = 1.7;
   ctx.beginPath();
-  ctx.moveTo(0, -4);
-  ctx.lineTo(12, -8.5);
+  ctx.moveTo(0, -2.5);
+  ctx.lineTo(11, -5.2);
   ctx.lineTo(bladeLen, 0);
-  ctx.lineTo(12, 8.5);
-  ctx.lineTo(0, 4);
+  ctx.lineTo(11, 5.2);
+  ctx.lineTo(0, 2.5);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
   ctx.shadowBlur = 0;
 
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.42)';
+  ctx.lineWidth = 1.1;
+  ctx.beginPath();
+  ctx.moveTo(3, -0.5);
+  ctx.lineTo(bladeLen - 5, 0);
+  ctx.stroke();
+
   if (forgeRatio > 0.01) {
-    ctx.fillStyle = hexToRgba(colors.glow, 0.25 + 0.65 * forgeRatio);
+    ctx.fillStyle = hexToRgba(colors.glow, 0.14 + 0.34 * forgeRatio);
     ctx.beginPath();
-    ctx.moveTo(2, -3.5);
-    ctx.lineTo(12, -7.5);
-    ctx.lineTo(bladeLen - 1, 0);
-    ctx.lineTo(12, 7.5);
-    ctx.lineTo(2, 3.5);
+    ctx.moveTo(3, -1.8);
+    ctx.lineTo(12, -3.4);
+    ctx.lineTo(bladeLen - 2, 0);
+    ctx.lineTo(12, 3.4);
+    ctx.lineTo(3, 1.8);
     ctx.closePath();
     ctx.fill();
 
-    ctx.strokeStyle = forgeFull ? '#ffffff' : colors.trim;
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = forgeFull ? '#ffffff' : colors.glow;
+    ctx.lineWidth = 1.6;
     ctx.beginPath();
     ctx.moveTo(3, 0);
-    ctx.lineTo(bladeLen - 4, 0);
+    ctx.lineTo(bladeLen - 3, 0);
     ctx.stroke();
   }
 
@@ -1350,45 +1500,137 @@ function drawVeskSpear(ctx, handX, handY, angle, colors, forgeRatio, forgeFull, 
     drawWeaponEmberHints(ctx, tipX, tipY, colors, time);
   }
 }
-
 function drawAttackSwingTrail(ctx, swingArc, colors, forgeRatio, time) {
   if (!swingArc) return;
   ctx.save();
-  const boost = swingArc.special ? 1 : 0.6 + 0.4 * forgeRatio;
+  const fRatio = clamp(forgeRatio || 0, 0, 1);
+  const tNow = time || 0;
+  const boost = swingArc.special ? 1 : 0.6 + 0.4 * fRatio;
+
+  const fillCrescentSmear = (cx, cy, aStart, aEnd, rOuterStart, rOuterEnd, maxWidth, fillStyle) => {
+    const segs = 20;
+    ctx.fillStyle = fillStyle;
+    ctx.beginPath();
+    for (let i = 0; i <= segs; i++) {
+      const t = i / segs;
+      const ang = lerp(aStart, aEnd, t);
+      const rOut = lerp(rOuterStart, rOuterEnd, t);
+      const px = cx + Math.cos(ang) * rOut;
+      const py = cy + Math.sin(ang) * rOut;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    for (let i = segs - 1; i >= 2; i--) {
+      const t = i / segs;
+      const ang = lerp(aStart, aEnd, t);
+      const taper = Math.pow((1 - t) / 0.9, 0.82);
+      const rOut = lerp(rOuterStart, rOuterEnd, t);
+      const rIn = Math.max(4, rOut - maxWidth * taper);
+      ctx.lineTo(cx + Math.cos(ang) * rIn, cy + Math.sin(ang) * rIn);
+    }
+    ctx.closePath();
+    ctx.fill();
+  };
 
   if (swingArc.type === 'arc') {
-    const steps = swingArc.special ? 3 : 2;
-    for (let s = 0; s < steps; s++) {
-      ctx.strokeStyle = s === steps - 1
-        ? hexToRgba('#fff3e0', 0.85 * boost)
-        : hexToRgba(s === 0 ? colors.glow : colors.trim, (0.45 + s * 0.22) * boost);
-      ctx.lineWidth = swingArc.width * (1 - s * 0.34);
-      ctx.lineCap = 'round';
-      if (swingArc.special) {
-        ctx.shadowColor = colors.glow;
-        ctx.shadowBlur = 22;
-      }
-      ctx.beginPath();
-      ctx.arc(
-        swingArc.cx,
-        swingArc.cy,
-        swingArc.radius - s * 6,
-        swingArc.startAngle + s * 0.22,
-        swingArc.endAngle
-      );
-      ctx.stroke();
-    }
+    const cx = swingArc.cx;
+    const cy = swingArc.cy;
+    let span = swingArc.endAngle - swingArc.startAngle;
+    if (span < -Math.PI) span += Math.PI * 2;
+    if (Math.abs(span) < 0.08) span = span < 0 ? -0.08 : 0.08;
+    const aStart = swingArc.startAngle;
+    const aEnd = aStart + span;
+    const pulse = 1 + 0.04 * Math.sin(tNow * 24);
+
     if (swingArc.special) {
-      const tipX = swingArc.cx + Math.cos(swingArc.endAngle) * swingArc.radius;
-      const tipY = swingArc.cy + Math.sin(swingArc.endAngle) * swingArc.radius;
-      const burst = ctx.createRadialGradient(tipX, tipY, 4, tipX, tipY, 54);
-      burst.addColorStop(0, '#fff3e0');
-      burst.addColorStop(0.45, hexToRgba(colors.glow, 0.8));
+      const specR = swingArc.radius + 6;
+      const specW = Math.max(swingArc.width * 1.38, 22) * pulse;
+      const tailX = cx + Math.cos(aStart) * specR;
+      const tailY = cy + Math.sin(aStart) * specR;
+      const tipX = cx + Math.cos(aEnd) * specR;
+      const tipY = cy + Math.sin(aEnd) * specR;
+      const safeTipX = Math.abs(tipX - tailX) + Math.abs(tipY - tailY) < 1 ? tailX + 1 : tipX;
+
+      ctx.shadowColor = colors.glow;
+      ctx.shadowBlur = 24;
+
+      const outerGrad = ctx.createLinearGradient(tailX, tailY, safeTipX, tipY);
+      outerGrad.addColorStop(0, hexToRgba(colors.glow, 0.34));
+      outerGrad.addColorStop(0.45, hexToRgba(colors.glow, 0.9));
+      outerGrad.addColorStop(1, hexToRgba(colors.glow, 0.98));
+      fillCrescentSmear(cx, cy, aStart - span * 0.04, aEnd, specR, specR, specW, outerGrad);
+
+      const midGrad = ctx.createLinearGradient(tailX, tailY, safeTipX, tipY);
+      midGrad.addColorStop(0, hexToRgba(colors.trim, 0.45));
+      midGrad.addColorStop(0.55, hexToRgba(colors.trim, 0.92));
+      midGrad.addColorStop(1, hexToRgba('#fff3e0', 0.96));
+      fillCrescentSmear(
+        cx,
+        cy,
+        aStart + span * 0.07,
+        aEnd,
+        specR - specW * 0.11,
+        specR,
+        specW * 0.72,
+        midGrad
+      );
+
+      const burstR = 44 + 4 * Math.sin(tNow * 28);
+      const burst = ctx.createRadialGradient(tipX, tipY, 2, tipX, tipY, burstR);
+      burst.addColorStop(0, hexToRgba('#fff3e0', 0.92));
+      burst.addColorStop(0.4, hexToRgba(colors.glow, 0.72));
       burst.addColorStop(1, hexToRgba(colors.glow, 0));
       ctx.fillStyle = burst;
       ctx.beginPath();
-      ctx.arc(tipX, tipY, 54, 0, Math.PI * 2);
+      ctx.arc(tipX, tipY, burstR, 0, Math.PI * 2);
       ctx.fill();
+
+      const coreGrad = ctx.createLinearGradient(tailX, tailY, safeTipX, tipY);
+      coreGrad.addColorStop(0, hexToRgba('#fff3e0', 0.55));
+      coreGrad.addColorStop(0.5, hexToRgba('#fff3e0', 0.96));
+      coreGrad.addColorStop(1, '#ffffff');
+      fillCrescentSmear(
+        cx,
+        cy,
+        aStart + span * 0.16,
+        aEnd,
+        specR - specW * 0.22,
+        specR,
+        specW * 0.44,
+        coreGrad
+      );
+    } else {
+      const baseR = swingArc.radius;
+      const baseW = Math.max(swingArc.width, 12) * pulse;
+      const tailX = cx + Math.cos(aStart) * baseR;
+      const tailY = cy + Math.sin(aStart) * baseR;
+      const tipX = cx + Math.cos(aEnd) * baseR;
+      const tipY = cy + Math.sin(aEnd) * baseR;
+      const safeTipX = Math.abs(tipX - tailX) + Math.abs(tipY - tailY) < 1 ? tailX + 1 : tipX;
+
+      ctx.shadowColor = colors.glow;
+      ctx.shadowBlur = 10 * boost;
+
+      const edgeGrad = ctx.createLinearGradient(tailX, tailY, safeTipX, tipY);
+      edgeGrad.addColorStop(0, hexToRgba(colors.glow, 0.34 * boost));
+      edgeGrad.addColorStop(0.45, hexToRgba(colors.glow, 0.86 * boost));
+      edgeGrad.addColorStop(1, hexToRgba(colors.glow, 0.96 * boost));
+      fillCrescentSmear(cx, cy, aStart, aEnd, baseR, baseR, baseW, edgeGrad);
+
+      const coreGrad = ctx.createLinearGradient(tailX, tailY, safeTipX, tipY);
+      coreGrad.addColorStop(0, hexToRgba('#fff3e0', 0.42 * boost));
+      coreGrad.addColorStop(0.55, hexToRgba('#fff3e0', 0.9 * boost));
+      coreGrad.addColorStop(1, hexToRgba('#fff3e0', 0.98 * boost));
+      fillCrescentSmear(
+        cx,
+        cy,
+        aStart + span * 0.12,
+        aEnd,
+        baseR - baseW * 0.18,
+        baseR,
+        baseW * 0.52,
+        coreGrad
+      );
     }
   } else if (swingArc.type === 'thrust' || swingArc.type === 'specialThrust') {
     const isSpec = swingArc.type === 'specialThrust';
@@ -1411,33 +1653,142 @@ function drawAttackSwingTrail(ctx, swingArc, colors, forgeRatio, time) {
     ctx.fill();
 
     if (isSpec) {
-      ctx.strokeStyle = hexToRgba(colors.trim, 0.85);
-      ctx.lineWidth = 3;
-      for (let r = 0; r < 4; r++) {
-        const rx = startX + 32 + r * 34 + ((time * 180) % 24);
-        ctx.beginPath();
-        ctx.ellipse(rx, swingArc.y, 9, 24 - r * 3, 0.15, 0, Math.PI * 2);
-        ctx.stroke();
-      }
+      const cy = swingArc.y;
+      const pulse = Math.sin(tNow * 22) * 2.5;
+      const hornX = swingArc.x + 6;
+      const hornH = 46 + pulse;
+      const innerApexX = swingArc.x + 26;
+      const outerApexX = swingArc.x + 62 + pulse;
+      const innerCtrlX = hornX + (innerApexX - hornX) / 0.75;
+      const outerCtrlX = hornX + (outerApexX - hornX) / 0.75;
+
+      const aura = ctx.createRadialGradient(
+        swingArc.x + 42,
+        cy,
+        4,
+        swingArc.x + 42,
+        cy,
+        56
+      );
+      aura.addColorStop(0, hexToRgba(colors.glow, 0.65));
+      aura.addColorStop(0.6, hexToRgba(colors.glow, 0.25));
+      aura.addColorStop(1, hexToRgba(colors.glow, 0));
+      ctx.fillStyle = aura;
+      ctx.beginPath();
+      ctx.arc(swingArc.x + 42, cy, 56, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.shadowColor = colors.glow;
+      ctx.shadowBlur = 28;
+
+      const sickleGrad = ctx.createLinearGradient(innerApexX - 8, cy, outerApexX, cy);
+      sickleGrad.addColorStop(0, hexToRgba(colors.glow, 0.94));
+      sickleGrad.addColorStop(0.52, hexToRgba(colors.glow, 0.98));
+      sickleGrad.addColorStop(0.8, hexToRgba(colors.trim, 0.98));
+      sickleGrad.addColorStop(1, '#fff3e0');
+
+      ctx.fillStyle = sickleGrad;
+      ctx.beginPath();
+      ctx.moveTo(hornX, cy - hornH);
+      ctx.bezierCurveTo(
+        outerCtrlX,
+        cy - hornH * 0.55,
+        outerCtrlX,
+        cy + hornH * 0.55,
+        hornX,
+        cy + hornH
+      );
+      ctx.bezierCurveTo(
+        innerCtrlX,
+        cy + hornH * 0.55,
+        innerCtrlX,
+        cy - hornH * 0.55,
+        hornX,
+        cy - hornH
+      );
+      ctx.closePath();
+      ctx.fill();
+
+      const edgeInnerApexX = outerApexX - 12;
+      const edgeInnerCtrlX = hornX + (edgeInnerApexX - hornX) / 0.75;
+      ctx.fillStyle = hexToRgba('#fff3e0', 0.96);
+      ctx.beginPath();
+      ctx.moveTo(hornX, cy - hornH);
+      ctx.bezierCurveTo(
+        outerCtrlX,
+        cy - hornH * 0.55,
+        outerCtrlX,
+        cy + hornH * 0.55,
+        hornX,
+        cy + hornH
+      );
+      ctx.bezierCurveTo(
+        edgeInnerCtrlX,
+        cy + hornH * 0.55,
+        edgeInnerCtrlX,
+        cy - hornH * 0.55,
+        hornX,
+        cy - hornH
+      );
+      ctx.closePath();
+      ctx.fill();
     }
   } else if (swingArc.type === 'sweep') {
-    ctx.strokeStyle = hexToRgba(colors.glow, 0.72);
-    ctx.lineWidth = 18;
-    ctx.lineCap = 'round';
+    const cx = swingArc.cx;
+    const cy = swingArc.cy;
+    const rx = Math.max(swingArc.rx, 6);
+    const ry = Math.max(swingArc.ry, 4);
+    const x0 = cx + Math.cos(-0.35) * rx;
+    const y0 = cy + Math.sin(-0.35) * ry;
+    const x1 = cx + Math.cos(1.48) * rx;
+    const y1 = cy + Math.sin(1.48) * ry;
+
+    ctx.lineCap = 'butt';
+
+    const glowGrad = ctx.createLinearGradient(x0, y0, x1, y1);
+    glowGrad.addColorStop(0, hexToRgba(colors.glow, 0));
+    glowGrad.addColorStop(0.18, hexToRgba(colors.glow, 0.52 * boost));
+    glowGrad.addColorStop(0.58, hexToRgba(colors.glow, 0.8 * boost));
+    glowGrad.addColorStop(0.88, hexToRgba(colors.glow, 0.58 * boost));
+    glowGrad.addColorStop(1, hexToRgba(colors.glow, 0));
+
+    ctx.strokeStyle = glowGrad;
+    ctx.lineWidth = 4;
     ctx.beginPath();
-    ctx.ellipse(swingArc.cx, swingArc.cy, swingArc.rx, swingArc.ry, 0, -0.35, 1.45);
+    ctx.ellipse(cx, cy, rx, ry, 0, -0.35, 1.48);
     ctx.stroke();
 
-    ctx.strokeStyle = hexToRgba('#fff3e0', 0.82);
-    ctx.lineWidth = 6;
+    ctx.lineWidth = 10;
     ctx.beginPath();
-    ctx.ellipse(swingArc.cx, swingArc.cy, swingArc.rx - 4, swingArc.ry - 3, 0, -0.15, 1.35);
+    ctx.ellipse(cx, cy, rx, ry, 0, -0.24, 1.34);
+    ctx.stroke();
+
+    ctx.lineWidth = 16;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, rx, ry, 0, -0.12, 1.18);
+    ctx.stroke();
+
+    const coreGrad = ctx.createLinearGradient(x0, y0, x1, y1);
+    coreGrad.addColorStop(0, hexToRgba('#fff3e0', 0));
+    coreGrad.addColorStop(0.24, hexToRgba('#fff3e0', 0.72 * boost));
+    coreGrad.addColorStop(0.68, hexToRgba('#fff3e0', 0.92 * boost));
+    coreGrad.addColorStop(0.92, hexToRgba('#fff3e0', 0.78 * boost));
+    coreGrad.addColorStop(1, hexToRgba('#fff3e0', 0));
+
+    ctx.strokeStyle = coreGrad;
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, Math.max(rx - 4, 3), Math.max(ry - 3, 2), 0, -0.14, 1.32);
+    ctx.stroke();
+
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, Math.max(rx - 4, 3), Math.max(ry - 3, 2), 0, -0.24, 1.44);
     ctx.stroke();
   }
 
   ctx.restore();
 }
-
 function drawBramCharacter(ctx, f, pose, colors, forgeRatio, forgeFull, time) {
   if (pose.koProgress > 0) {
     ctx.save();
@@ -1473,6 +1824,8 @@ function drawBramCharacter(ctx, f, pose, colors, forgeRatio, forgeFull, time) {
     return;
   }
 
+  const rimColor = hexToRgba('#fff3e0', 0.8);
+
   const hipX = pose.hipX;
   const hipY = pose.hipY;
   const shoulderX = hipX + Math.sin(pose.torsoLean) * pose.torsoLen;
@@ -1480,86 +1833,220 @@ function drawBramCharacter(ctx, f, pose, colors, forgeRatio, forgeFull, time) {
 
   const thighLen = 46;
   const shinLen = 46;
-  const backKnee = solveKnee(hipX - 10, hipY, pose.backFootX, pose.backFootY, thighLen, shinLen);
-  const frontKnee = solveKnee(hipX + 10, hipY, pose.frontFootX, pose.frontFootY, thighLen, shinLen);
+  const backKnee = solveKnee(hipX - 13, hipY, pose.backFootX, pose.backFootY, thighLen, shinLen);
+  const frontKnee = solveKnee(hipX + 13, hipY, pose.frontFootX, pose.frontFootY, thighLen, shinLen);
 
-  drawTaperedLimb(ctx, hipX - 10, hipY, backKnee.x, backKnee.y, 26, 21, '#3b2119');
-  drawTaperedLimb(ctx, backKnee.x, backKnee.y, pose.backFootX, pose.backFootY - 8, 21, 18, '#2b2e39');
+  // Thicker back leg + heavy iron-shod boot (+35% width)
+  drawTaperedLimb(ctx, hipX - 13, hipY, backKnee.x, backKnee.y, 35, 28, '#3b2119');
+  drawTaperedLimb(ctx, backKnee.x, backKnee.y, pose.backFootX, pose.backFootY - 8, 28, 24, '#2b2e39');
   ctx.fillStyle = '#22252e';
   ctx.strokeStyle = '#121318';
-  ctx.lineWidth = 2.2;
-  roundRectPath(ctx, pose.backFootX - 12, pose.backFootY - 14, 30, 14, 5);
+  ctx.lineWidth = 2.4;
+  roundRectPath(ctx, pose.backFootX - 15, pose.backFootY - 17, 38, 17, 6);
   ctx.fill();
   ctx.stroke();
 
-  const backShX = shoulderX - 18;
+  // Thicker back arm + armored fist (+36% width)
+  const backShX = shoulderX - 24;
   const backShY = shoulderY + 6;
-  const backElbow = solveElbow(backShX, backShY, pose.backHandX, pose.backHandY, 34, 32, 1);
-  drawTaperedLimb(ctx, backShX, backShY, backElbow.x, backElbow.y, 21, 17, '#c7936b');
-  drawTaperedLimb(ctx, backElbow.x, backElbow.y, pose.backHandX, pose.backHandY, 18, 15, '#2b2f3a');
+  const backElbow = solveElbow(backShX, backShY, pose.backHandX, pose.backHandY, 37, 35, 1);
+  drawTaperedLimb(ctx, backShX, backShY, backElbow.x, backElbow.y, 29, 23, '#b8835c');
+  drawTaperedLimb(ctx, backElbow.x, backElbow.y, pose.backHandX, pose.backHandY, 25, 21, '#2b2f3a');
+  ctx.fillStyle = '#232733';
+  ctx.strokeStyle = '#121318';
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.arc(pose.backHandX, pose.backHandY, 9.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
 
-  drawTaperedLimb(ctx, hipX + 10, hipY, frontKnee.x, frontKnee.y, 27, 22, '#522b20');
-  drawTaperedLimb(ctx, frontKnee.x, frontKnee.y, pose.frontFootX, pose.frontFootY - 8, 22, 19, '#323644');
+  // Thicker front leg + armored knee guard + steel-toed boot (+36% width)
+  drawTaperedLimb(ctx, hipX + 13, hipY, frontKnee.x, frontKnee.y, 37, 30, '#522b20');
+  drawTaperedLimb(ctx, frontKnee.x, frontKnee.y, pose.frontFootX, pose.frontFootY - 8, 30, 26, '#323644');
+
+  ctx.fillStyle = '#3a4052';
+  ctx.strokeStyle = '#121318';
+  ctx.lineWidth = 2.2;
+  roundRectPath(ctx, frontKnee.x - 9, frontKnee.y - 9, 20, 16, 4);
+  ctx.fill();
+  ctx.stroke();
+
   ctx.fillStyle = '#272b36';
-  roundRectPath(ctx, pose.frontFootX - 12, pose.frontFootY - 15, 32, 15, 5);
+  roundRectPath(ctx, pose.frontFootX - 15, pose.frontFootY - 18, 40, 18, 6);
   ctx.fill();
   ctx.stroke();
   ctx.fillStyle = colors.trim;
-  ctx.fillRect(pose.frontFootX + 8, pose.frontFootY - 10, 11, 6);
+  ctx.fillRect(pose.frontFootX + 10, pose.frontFootY - 12, 14, 7);
 
   ctx.save();
   ctx.translate(hipX, hipY);
   ctx.rotate(pose.torsoLean);
 
+  // Rear shoulder steel guard for broad silhouette
+  ctx.fillStyle = '#272c3a';
+  ctx.strokeStyle = '#12141b';
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.arc(-44, -pose.torsoLen + 8, 16, Math.PI * 0.82, Math.PI * 2.08);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Broad barrel-chested torso (~29% wider)
   ctx.fillStyle = colors.skin;
+  ctx.strokeStyle = '#160d0a';
+  ctx.lineWidth = 2.6;
+  ctx.beginPath();
+  ctx.moveTo(-34, 3);
+  ctx.quadraticCurveTo(-48, -pose.torsoLen * 0.45, -54, -pose.torsoLen + 5);
+  ctx.quadraticCurveTo(0, -pose.torsoLen - 14, 54, -pose.torsoLen + 5);
+  ctx.quadraticCurveTo(49, -pose.torsoLen * 0.45, 36, 3);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Wide heavy blacksmith chest apron bib
+  ctx.fillStyle = colors.body;
   ctx.strokeStyle = '#160d0a';
   ctx.lineWidth = 2.5;
   ctx.beginPath();
-  ctx.moveTo(-26, 2);
-  ctx.lineTo(-42, -pose.torsoLen + 4);
-  ctx.quadraticCurveTo(0, -pose.torsoLen - 10, 42, -pose.torsoLen + 4);
-  ctx.lineTo(28, 2);
+  ctx.moveTo(-32, 4);
+  ctx.lineTo(-39, -pose.torsoLen + 14);
+  ctx.lineTo(41, -pose.torsoLen + 14);
+  ctx.lineTo(34, 4);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
 
-  ctx.fillStyle = colors.body;
-  ctx.beginPath();
-  ctx.moveTo(-24, 4);
-  ctx.lineTo(-30, -pose.torsoLen + 14);
-  ctx.lineTo(32, -pose.torsoLen + 14);
-  ctx.lineTo(26, 4);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-
+  // Heavy leather harness straps + brass buckles
   ctx.strokeStyle = '#5c1f12';
-  ctx.lineWidth = 8;
+  ctx.lineWidth = 10.5;
+  ctx.lineCap = 'butt';
   ctx.beginPath();
-  ctx.moveTo(-22, -pose.torsoLen + 16);
-  ctx.lineTo(-30, -pose.torsoLen + 2);
-  ctx.moveTo(22, -pose.torsoLen + 16);
-  ctx.lineTo(30, -pose.torsoLen + 2);
+  ctx.moveTo(-29, -pose.torsoLen + 16);
+  ctx.lineTo(-41, -pose.torsoLen + 2);
+  ctx.moveTo(30, -pose.torsoLen + 16);
+  ctx.lineTo(42, -pose.torsoLen + 2);
   ctx.stroke();
 
-  ctx.fillStyle = '#323746';
-  ctx.beginPath();
-  ctx.arc(34, -pose.torsoLen + 8, 15, Math.PI * 0.85, Math.PI * 2.15);
-  ctx.closePath();
+  ctx.fillStyle = colors.trim;
+  ctx.fillRect(-34, -pose.torsoLen + 13, 10, 5);
+  ctx.fillRect(25, -pose.torsoLen + 13, 10, 5);
+
+  // Forged iron chest plate detail on bib
+  ctx.fillStyle = '#2d3240';
+  ctx.strokeStyle = '#140c0a';
+  ctx.lineWidth = 2;
+  roundRectPath(ctx, -16, -pose.torsoLen + 22, 34, 15, 3);
   ctx.fill();
-  ctx.strokeStyle = colors.trim;
-  ctx.lineWidth = 2.2;
   ctx.stroke();
 
+  // Wide heavy leather forge apron skirt
   const apronSway = Math.sin(time * 4 + (f.vx || 0) * 0.1) * 2.5;
   ctx.fillStyle = colors.body;
   ctx.strokeStyle = '#160d0a';
-  ctx.lineWidth = 2.4;
+  ctx.lineWidth = 2.5;
   ctx.beginPath();
-  ctx.moveTo(-26, 0);
-  ctx.lineTo(27, 0);
-  ctx.lineTo(31 + apronSway, 42);
-  ctx.lineTo(-27 + apronSway, 42);
+  ctx.moveTo(-34, 0);
+  ctx.lineTo(35, 0);
+  ctx.lineTo(40 + apronSway, 45);
+  ctx.lineTo(-36 + apronSway, 45);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Apron pocket & trim hem
+  ctx.fillStyle = '#2c1913';
+  roundRectPath(ctx, 6 + apronSway * 0.5, 13, 20, 17, 2);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.strokeStyle = colors.trim;
+  ctx.lineWidth = 3.4;
+  ctx.beginPath();
+  ctx.moveTo(-33 + apronSway, 40);
+  ctx.lineTo(37 + apronSway, 40);
+  ctx.stroke();
+
+  // Wide heavy forge belt & buckle
+  ctx.fillStyle = '#261814';
+  ctx.strokeStyle = '#140a08';
+  ctx.lineWidth = 2.2;
+  roundRectPath(ctx, -36, -7, 74, 14, 3);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = colors.trim;
+  roundRectPath(ctx, -3, -10, 22, 20, 3);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#261814';
+  roundRectPath(ctx, 2, -5, 12, 10, 1.5);
+  ctx.fill();
+
+  // Warm rim light along torso & apron front edge
+  ctx.save();
+  ctx.strokeStyle = rimColor;
+  ctx.lineWidth = 2;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(52, -pose.torsoLen + 7);
+  ctx.quadraticCurveTo(47, -pose.torsoLen * 0.45, 35, -8);
+  ctx.moveTo(35, 8);
+  ctx.lineTo(39 + apronSway, 43);
+  ctx.stroke();
+  ctx.restore();
+
+  // Head: blacksmith crested helm + steel visor + glowing eye slit + beard/hair mass below
+  ctx.save();
+  ctx.translate(3, -pose.torsoLen - 10);
+  ctx.rotate(pose.headTilt);
+
+  // Grizzled hair mass tucked below rear helm neck-guard
+  ctx.fillStyle = '#cbbba0';
+  ctx.strokeStyle = '#1a1410';
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.moveTo(-21, -2);
+  ctx.lineTo(-26, 12);
+  ctx.lineTo(-17, 17);
+  ctx.lineTo(-12, 13);
+  ctx.lineTo(-7, 16);
+  ctx.lineTo(-4, 4);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Heavy braided blacksmith beard mass below visor
+  ctx.fillStyle = '#3d1d14';
+  ctx.strokeStyle = '#140a08';
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.moveTo(-9, 3);
+  ctx.lineTo(20, 1);
+  ctx.lineTo(25, 19);
+  ctx.lineTo(17, 31);
+  ctx.lineTo(10, 25);
+  ctx.lineTo(3, 30);
+  ctx.lineTo(-5, 19);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = colors.trim;
+  roundRectPath(ctx, 6, 17, 14, 5, 1.5);
+  ctx.fill();
+  ctx.stroke();
+
+  // Forged helm crest on top (breaks round head silhouette)
+  ctx.fillStyle = '#383f52';
+  ctx.strokeStyle = '#101218';
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.moveTo(-13, -18);
+  ctx.lineTo(-6, -30);
+  ctx.lineTo(11, -31);
+  ctx.lineTo(16, -19);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
@@ -1567,88 +2054,220 @@ function drawBramCharacter(ctx, f, pose, colors, forgeRatio, forgeFull, time) {
   ctx.strokeStyle = colors.trim;
   ctx.lineWidth = 3;
   ctx.beginPath();
-  ctx.moveTo(-25 + apronSway, 38);
-  ctx.lineTo(29 + apronSway, 38);
+  ctx.moveTo(-5, -29);
+  ctx.lineTo(10, -30);
+  ctx.lineTo(14, -21);
   ctx.stroke();
 
-  ctx.fillStyle = '#261814';
-  ctx.fillRect(-28, -5, 56, 10);
-  ctx.fillStyle = colors.trim;
-  roundRectPath(ctx, -2, -7, 16, 14, 2);
-  ctx.fill();
-
-  ctx.save();
-  ctx.translate(2, -pose.torsoLen - 8);
-  ctx.rotate(pose.headTilt);
-
-  ctx.fillStyle = '#3d1d14';
-  ctx.strokeStyle = '#140a08';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(-8, 2);
-  ctx.lineTo(18, 0);
-  ctx.lineTo(22, 20);
-  ctx.lineTo(10, 28);
-  ctx.lineTo(-2, 18);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-  ctx.fillStyle = colors.trim;
-  ctx.fillRect(6, 17, 10, 4);
-
-  ctx.fillStyle = '#cbbba0';
-  ctx.strokeStyle = '#1a1410';
-  ctx.lineWidth = 2.2;
-  ctx.beginPath();
-  ctx.moveTo(-10, -14);
-  ctx.quadraticCurveTo(-34, -22, -30, -44);
-  ctx.quadraticCurveTo(-20, -28, -2, -20);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-
-  ctx.fillStyle = '#2d323e';
-  ctx.strokeStyle = '#111319';
+  // Angular dark-steel blacksmith helm skull & neck guard
+  ctx.fillStyle = '#282d3a';
+  ctx.strokeStyle = '#101218';
   ctx.lineWidth = 2.4;
   ctx.beginPath();
-  ctx.arc(0, -8, 19, Math.PI, 0, false);
-  ctx.lineTo(19, 6);
-  ctx.lineTo(-18, 6);
+  ctx.moveTo(-22, 6);
+  ctx.lineTo(-20, -10);
+  ctx.lineTo(-14, -20);
+  ctx.lineTo(0, -23);
+  ctx.lineTo(15, -19);
+  ctx.lineTo(19, -8);
+  ctx.lineTo(17, 6);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
 
-  ctx.fillStyle = colors.trim;
-  ctx.fillRect(-19, -8, 39, 5);
-  ctx.fillRect(12, -8, 6, 14);
-
-  ctx.fillStyle = forgeFull ? '#fff3e0' : colors.glow;
-  ctx.fillRect(3, -3, 10, 3.5);
-
-  ctx.fillStyle = '#efe0c4';
-  ctx.strokeStyle = '#1a1410';
-  ctx.lineWidth = 2.2;
+  // Bolted steel visor plate over upper face
+  ctx.fillStyle = '#3a4154';
+  ctx.strokeStyle = '#101218';
+  ctx.lineWidth = 2.4;
   ctx.beginPath();
-  ctx.moveTo(4, -14);
-  ctx.quadraticCurveTo(28, -20, 34, -44);
-  ctx.quadraticCurveTo(18, -32, -4, -20);
+  ctx.moveTo(-10, -12);
+  ctx.lineTo(19, -13);
+  ctx.lineTo(23, -3);
+  ctx.lineTo(21, 9);
+  ctx.lineTo(4, 11);
+  ctx.lineTo(-10, 5);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
+
+  // Visor hinge rivet & vertical breather vents
+  ctx.fillStyle = colors.trim;
+  ctx.beginPath();
+  ctx.arc(-5, -3, 2.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#12151e';
+  ctx.fillRect(8, 2, 2.4, 6);
+  ctx.fillRect(13, 1.5, 2.4, 6);
+  ctx.fillRect(17.5, 1, 2.2, 5.5);
+
+  // Narrow glowing eye slit (forge color when forgeFull, trim otherwise)
+  ctx.fillStyle = '#101219';
+  ctx.fillRect(2, -7.5, 18, 5.5);
+
+  const eyeGlowColor = forgeFull ? colors.glow : colors.trim;
+  ctx.save();
+  ctx.shadowColor = eyeGlowColor;
+  ctx.shadowBlur = forgeFull ? 12 : 6;
+  ctx.fillStyle = eyeGlowColor;
+  ctx.fillRect(4, -6.2, 15, 3);
+  if (forgeFull) {
+    ctx.fillStyle = '#fff3e0';
+    ctx.fillRect(7, -5.5, 10, 1.6);
+  }
+  ctx.restore();
+
+  // Warm rim light on helmet crest & visor front
+  ctx.save();
+  ctx.strokeStyle = rimColor;
+  ctx.lineWidth = 2;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(10, -30);
+  ctx.lineTo(15, -20);
+  ctx.moveTo(19, -12);
+  ctx.lineTo(22.5, -3);
+  ctx.lineTo(20.5, 8);
+  ctx.stroke();
+  ctx.restore();
 
   ctx.restore();
   ctx.restore();
 
   drawBramHammer(ctx, pose.frontHandX, pose.frontHandY, pose.weaponAngle, colors, forgeRatio, forgeFull, time);
 
-  const frontShX = shoulderX + 20;
+  // Thicker front arm (+36% width)
+  const frontShX = shoulderX + 26;
   const frontShY = shoulderY + 6;
-  const frontElbow = solveElbow(frontShX, frontShY, pose.frontHandX, pose.frontHandY, 35, 33, 1);
-  drawTaperedLimb(ctx, frontShX, frontShY, frontElbow.x, frontElbow.y, 22, 18, colors.skin);
-  drawTaperedLimb(ctx, frontElbow.x, frontElbow.y, pose.frontHandX, pose.frontHandY, 19, 16, '#343948');
+  const frontElbow = solveElbow(frontShX, frontShY, pose.frontHandX, pose.frontHandY, 38, 36, 1);
+  drawTaperedLimb(ctx, frontShX, frontShY, frontElbow.x, frontElbow.y, 30, 25, colors.skin);
+
+  // Rim light along front upper arm
+  {
+    const uDx = frontElbow.x - frontShX;
+    const uDy = frontElbow.y - frontShY;
+    const uLen = Math.hypot(uDx, uDy) || 1;
+    let uNx = uDy / uLen;
+    let uNy = -uDx / uLen;
+    if (uNx * 0.85 - uNy * 0.53 < 0) {
+      uNx = -uNx;
+      uNy = -uNy;
+    }
+    ctx.save();
+    ctx.strokeStyle = rimColor;
+    ctx.lineWidth = 2;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(frontShX + uNx * 13.5, frontShY + uNy * 13.5);
+    ctx.lineTo(frontElbow.x + uNx * 11, frontElbow.y + uNy * 11);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Big domed steel pauldron plate (~r25) covering front shoulder + upper arm
+  {
+    const upperArmAngle = Math.atan2(frontElbow.y - frontShY, frontElbow.x - frontShX);
+    const armLift = clamp(upperArmAngle - Math.PI * 0.5, -1.35, 0.65);
+    const pauldronRot = pose.torsoLean * 0.7 + armLift * 0.25;
+
+    ctx.save();
+    ctx.translate(frontShX - 1, frontShY - 3);
+    ctx.rotate(pauldronRot);
+
+    // Lower overlapping upper-arm steel lame
+    ctx.fillStyle = '#232836';
+    ctx.strokeStyle = '#101218';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(-21, 5);
+    ctx.quadraticCurveTo(1, 13, 23, 4);
+    ctx.lineTo(19, 16);
+    ctx.quadraticCurveTo(0, 24, -18, 15);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Main r25 domed steel pauldron plate
+    ctx.fillStyle = '#2f3546';
+    ctx.strokeStyle = '#101218';
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.arc(0, 2, 25, Math.PI * 0.94, Math.PI * 2.06, false);
+    ctx.quadraticCurveTo(25, 10, 21, 11);
+    ctx.quadraticCurveTo(0, 17, -21, 10);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Upper steel dome sheen
+    ctx.fillStyle = '#434b62';
+    ctx.beginPath();
+    ctx.arc(1, -1, 19, Math.PI * 1.08, Math.PI * 1.94, false);
+    ctx.quadraticCurveTo(0, -10, -17, -4);
+    ctx.closePath();
+    ctx.fill();
+
+    // Trim edge & rivets
+    ctx.strokeStyle = colors.trim;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(-22, 9);
+    ctx.quadraticCurveTo(0, 16, 22, 9);
+    ctx.stroke();
+
+    ctx.fillStyle = colors.trim;
+    ctx.beginPath();
+    ctx.arc(-14, 5, 2.3, 0, Math.PI * 2);
+    ctx.arc(0, 8, 2.3, 0, Math.PI * 2);
+    ctx.arc(14, 5, 2.3, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Warm rim light on pauldron front dome
+    ctx.strokeStyle = rimColor;
+    ctx.lineWidth = 2;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.arc(0, 2, 23.5, -Math.PI * 0.45, Math.PI * 0.08, false);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  // Thicker front forearm gauntlet + armored hand
+  drawTaperedLimb(ctx, frontElbow.x, frontElbow.y, pose.frontHandX, pose.frontHandY, 26, 22, '#343948');
+
+  // Rim light along front forearm
+  {
+    const fDx = pose.frontHandX - frontElbow.x;
+    const fDy = pose.frontHandY - frontElbow.y;
+    const fLen = Math.hypot(fDx, fDy) || 1;
+    let fNx = fDy / fLen;
+    let fNy = -fDx / fLen;
+    if (fNx * 0.85 - fNy * 0.53 < 0) {
+      fNx = -fNx;
+      fNy = -fNy;
+    }
+    ctx.save();
+    ctx.strokeStyle = rimColor;
+    ctx.lineWidth = 2;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(frontElbow.x + fNx * 11.5, frontElbow.y + fNy * 11.5);
+    ctx.lineTo(pose.frontHandX + fNx * 9.5, pose.frontHandY + fNy * 9.5);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  ctx.fillStyle = '#282d3a';
+  ctx.strokeStyle = '#101218';
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.arc(pose.frontHandX, pose.frontHandY, 10.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
   ctx.fillStyle = colors.trim;
   ctx.beginPath();
-  ctx.arc(pose.frontHandX, pose.frontHandY, 8, 0, Math.PI * 2);
+  ctx.arc(pose.frontHandX + 2, pose.frontHandY - 1, 6.5, 0, Math.PI * 2);
   ctx.fill();
 
   if (pose.guardShield) {
@@ -1661,36 +2280,80 @@ function drawBramCharacter(ctx, f, pose, colors, forgeRatio, forgeFull, time) {
 
   drawAttackSwingTrail(ctx, pose.swingArc, colors, forgeRatio, time);
 }
-
 function drawVeskCharacter(ctx, f, pose, colors, forgeRatio, forgeFull, time) {
   if (pose.koProgress > 0) {
     ctx.save();
     ctx.translate(0, -10);
     drawVeskSpear(ctx, -38, 2, -3.02, colors, forgeRatio, forgeFull, time, false);
-    drawVeskSpear(ctx, 12, 4, -0.06, colors, forgeRatio, forgeFull, time, true);
-    drawTaperedLimb(ctx, -8, -4, 52, 0, 15, 11, '#0b3844');
-    drawTaperedLimb(ctx, -2, 2, 62, 4, 15, 11, colors.body);
+    if (!pose.weaponDropped) {
+      drawVeskSpear(ctx, 12, 4, -0.06, colors, forgeRatio, forgeFull, time, true);
+    }
+
+    drawTaperedLimb(ctx, -8, -3, 58, 1, 12, 8.5, '#0b3844');
+    drawTaperedLimb(ctx, -2, 2, 68, 5, 12.5, 8.8, colors.body);
+
     ctx.fillStyle = colors.body;
     ctx.strokeStyle = '#08181f';
-    ctx.lineWidth = 2.2;
-    roundRectPath(ctx, -56, -18, 58, 22, 9);
+    ctx.lineWidth = 2.1;
+    roundRectPath(ctx, -56, -15.5, 56, 18.5, 8);
     ctx.fill();
     ctx.stroke();
+
     ctx.fillStyle = colors.trim;
-    ctx.fillRect(-16, -18, 8, 24);
-    ctx.fillStyle = colors.skin;
+    ctx.fillRect(-15, -16, 7, 19.5);
+
+    const koWave = Math.sin(time * 5.5) * 1.8;
+    ctx.fillStyle = '#040b0f';
     ctx.beginPath();
-    ctx.arc(-68, -10, 13, 0, Math.PI * 2);
+    ctx.moveTo(-56, -13);
+    ctx.lineTo(-70, -16.5);
+    ctx.lineTo(-72, -5);
+    ctx.lineTo(-56, -3);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.save();
+    ctx.shadowColor = colors.glow;
+    ctx.shadowBlur = 4;
+    ctx.fillStyle = colors.glow;
+    ctx.fillRect(-65.5, -13.8, 3.2, 1.8);
+    ctx.fillRect(-60.8, -12.6, 2.8, 1.7);
+    ctx.restore();
+
+    ctx.save();
+    ctx.lineJoin = 'miter';
+    ctx.miterLimit = 10;
+    ctx.fillStyle = colors.body;
+    ctx.strokeStyle = '#08181f';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-54, 2);
+    ctx.quadraticCurveTo(-72, 4, -93, -6 + koWave);
+    ctx.quadraticCurveTo(-78, -19 + koWave * 0.4, -67, -18.5);
+    ctx.lineTo(-64, -9);
+    ctx.lineTo(-55, -8);
+    ctx.closePath();
     ctx.fill();
     ctx.stroke();
-    ctx.fillStyle = colors.trim;
-    ctx.fillRect(-81, -15, 26, 5);
+
+    ctx.strokeStyle = colors.trim;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(-67, -18);
+    ctx.quadraticCurveTo(-78, -18 + koWave * 0.4, -90, -6.5 + koWave);
+    ctx.stroke();
+    ctx.restore();
+
+    if (pose.weaponDropped) {
+      drawVeskSpear(ctx, 54, 9.5, -0.1, colors, forgeRatio, forgeFull, time, true);
+    }
+
     ctx.restore();
     return;
   }
 
   const hipX = pose.hipX;
-  const hipY = pose.hipY;
+  const hipY = pose.hipY - 5;
   const shoulderX = hipX + Math.sin(pose.torsoLean) * pose.torsoLen;
   const shoulderY = hipY - Math.cos(pose.torsoLean) * pose.torsoLen;
 
@@ -1719,35 +2382,36 @@ function drawVeskCharacter(ctx, f, pose, colors, forgeRatio, forgeFull, time) {
   ctx.fill();
   ctx.restore();
 
-  const backShX = shoulderX - 10;
-  const backShY = shoulderY + 6;
-  const offElbow = solveElbow(backShX, backShY, pose.offHandX, pose.offHandY, 30, 29, -1);
-  drawTaperedLimb(ctx, backShX, backShY, offElbow.x, offElbow.y, 13, 10, '#cbb08a');
-  drawTaperedLimb(ctx, offElbow.x, offElbow.y, pose.offHandX, pose.offHandY, 11, 9, colors.body);
+  const backShX = shoulderX - 8.5;
+  const backShY = shoulderY + 5;
+  const offElbow = solveElbow(backShX, backShY, pose.offHandX, pose.offHandY, 32.5, 31.5, -1);
+  drawTaperedLimb(ctx, backShX, backShY, offElbow.x, offElbow.y, 10, 7.8, '#cbb08a');
+  drawTaperedLimb(ctx, offElbow.x, offElbow.y, pose.offHandX, pose.offHandY, 8.2, 6.5, colors.body);
   drawVeskSpear(ctx, pose.offHandX, pose.offHandY, pose.offWeaponAngle, colors, forgeRatio, forgeFull, time, false);
 
-  const thighLen = 44;
-  const shinLen = 45;
-  const backKnee = solveKnee(hipX - 7, hipY, pose.backFootX, pose.backFootY, thighLen, shinLen);
-  const frontKnee = solveKnee(hipX + 7, hipY, pose.frontFootX, pose.frontFootY, thighLen, shinLen);
+  const thighLen = 48;
+  const shinLen = 49;
+  const backKnee = solveKnee(hipX - 5.5, hipY, pose.backFootX, pose.backFootY, thighLen, shinLen);
+  const frontKnee = solveKnee(hipX + 5.5, hipY, pose.frontFootX, pose.frontFootY, thighLen, shinLen);
 
-  drawTaperedLimb(ctx, hipX - 7, hipY, backKnee.x, backKnee.y, 16, 12, '#0a3541');
-  drawTaperedLimb(ctx, backKnee.x, backKnee.y, pose.backFootX, pose.backFootY - 6, 12, 9.5, '#1b2b34');
+  drawTaperedLimb(ctx, hipX - 5.5, hipY, backKnee.x, backKnee.y, 12.5, 9.2, '#0a3541');
+  drawTaperedLimb(ctx, backKnee.x, backKnee.y, pose.backFootX, pose.backFootY - 6, 9.2, 7, '#1b2b34');
   ctx.fillStyle = '#18252d';
-  roundRectPath(ctx, pose.backFootX - 8, pose.backFootY - 10, 23, 10, 4);
+  roundRectPath(ctx, pose.backFootX - 7, pose.backFootY - 8.5, 21, 8.5, 3.5);
   ctx.fill();
 
-  drawTaperedLimb(ctx, hipX + 7, hipY, frontKnee.x, frontKnee.y, 17, 12.5, colors.body);
-  drawTaperedLimb(ctx, frontKnee.x, frontKnee.y, pose.frontFootX, pose.frontFootY - 6, 13, 10, '#223844');
+  drawTaperedLimb(ctx, hipX + 5.5, hipY, frontKnee.x, frontKnee.y, 13.2, 9.6, colors.body);
+  drawTaperedLimb(ctx, frontKnee.x, frontKnee.y, pose.frontFootX, pose.frontFootY - 6, 9.8, 7.4, '#223844');
   ctx.strokeStyle = colors.trim;
-  ctx.lineWidth = 2;
+  ctx.lineWidth = 1.8;
   ctx.beginPath();
-  ctx.moveTo(frontKnee.x + 2, frontKnee.y + 4);
-  ctx.lineTo(pose.frontFootX + 2, pose.frontFootY - 10);
+  ctx.moveTo(frontKnee.x + 1.5, frontKnee.y + 4);
+  ctx.lineTo(pose.frontFootX + 1.5, pose.frontFootY - 9);
   ctx.stroke();
   ctx.fillStyle = '#18252d';
   ctx.strokeStyle = '#091318';
-  roundRectPath(ctx, pose.frontFootX - 8, pose.frontFootY - 11, 24, 11, 4);
+  ctx.lineWidth = 1.8;
+  roundRectPath(ctx, pose.frontFootX - 7, pose.frontFootY - 9, 22, 9, 3.5);
   ctx.fill();
   ctx.stroke();
 
@@ -1757,88 +2421,141 @@ function drawVeskCharacter(ctx, f, pose, colors, forgeRatio, forgeFull, time) {
 
   ctx.fillStyle = colors.body;
   ctx.strokeStyle = '#08171e';
-  ctx.lineWidth = 2.2;
+  ctx.lineWidth = 2.1;
   ctx.beginPath();
-  ctx.moveTo(-14, 4);
-  ctx.lineTo(-21, -pose.torsoLen + 4);
-  ctx.quadraticCurveTo(0, -pose.torsoLen - 6, 21, -pose.torsoLen + 4);
-  ctx.lineTo(14, 4);
+  ctx.moveTo(-11.5, 4);
+  ctx.quadraticCurveTo(-9.5, -pose.torsoLen * 0.42, -17.5, -pose.torsoLen + 4);
+  ctx.quadraticCurveTo(0, -pose.torsoLen - 5, 17.5, -pose.torsoLen + 4);
+  ctx.quadraticCurveTo(9.5, -pose.torsoLen * 0.42, 11.5, 4);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
 
   ctx.strokeStyle = colors.trim;
-  ctx.lineWidth = 3;
+  ctx.lineWidth = 2.4;
   ctx.beginPath();
-  ctx.moveTo(-14, -pose.torsoLen + 6);
-  ctx.lineTo(12, -4);
-  ctx.moveTo(14, -pose.torsoLen + 6);
-  ctx.lineTo(-4, -18);
+  ctx.moveTo(-12.5, -pose.torsoLen + 6);
+  ctx.lineTo(9.5, -4);
+  ctx.moveTo(12.5, -pose.torsoLen + 6);
+  ctx.lineTo(-3.5, -17);
   ctx.stroke();
 
   ctx.fillStyle = colors.trim;
-  roundRectPath(ctx, -16, -6, 32, 11, 4);
+  roundRectPath(ctx, -13.5, -5, 27, 9.5, 3.5);
   ctx.fill();
   ctx.strokeStyle = '#082028';
-  ctx.lineWidth = 1.8;
+  ctx.lineWidth = 1.7;
   ctx.stroke();
 
   ctx.save();
-  ctx.translate(2, -pose.torsoLen - 12);
+  ctx.translate(2, -pose.torsoLen - 11);
   ctx.rotate(pose.headTilt);
+  ctx.lineJoin = 'miter';
+  ctx.miterLimit = 10;
 
-  const hbWave = Math.sin(time * 9.5) * 8;
-  ctx.fillStyle = colors.trim;
-  ctx.strokeStyle = '#082028';
+  const cowlWave = Math.sin(time * 8.2) * 3.8 - clamp((f.vx || 0) * (f.facing || 1) * 0.45, -5, 5);
+  const cowlTipBob = Math.cos(time * 11.4) * 2.2;
+  const peakX = -33 - Math.abs(cowlWave) * 0.25;
+  const peakY = -21 + cowlWave + cowlTipBob;
+
+  ctx.fillStyle = '#0a2b35';
+  ctx.strokeStyle = '#07161d';
+  ctx.lineWidth = 1.9;
+  ctx.beginPath();
+  ctx.moveTo(-11, 9);
+  ctx.lineTo(11, 8);
+  ctx.lineTo(9.5, 1);
+  ctx.lineTo(-10, 1);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = '#040b0f';
+  ctx.strokeStyle = '#07161d';
   ctx.lineWidth = 1.8;
   ctx.beginPath();
-  ctx.moveTo(-10, -6);
-  ctx.quadraticCurveTo(-34, -12 + hbWave * 0.5, -56, -4 + hbWave);
-  ctx.lineTo(-50, 4 + hbWave);
-  ctx.quadraticCurveTo(-30, -2 + hbWave * 0.4, -10, 0);
+  ctx.moveTo(0, -10);
+  ctx.lineTo(12, -9);
+  ctx.quadraticCurveTo(12.4, -1, 9.5, 5.5);
+  ctx.lineTo(-1, 6);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
 
-  ctx.fillStyle = colors.skin;
-  ctx.strokeStyle = '#141a1e';
-  ctx.lineWidth = 2.2;
+  ctx.save();
+  ctx.shadowColor = colors.glow;
+  ctx.shadowBlur = forgeFull ? 8 : 4.5;
+  ctx.fillStyle = colors.glow;
   ctx.beginPath();
-  ctx.arc(0, -3, 14, 0, Math.PI * 2);
+  ctx.moveTo(2.4, -2.6);
+  ctx.lineTo(6.8, -3.6);
+  ctx.lineTo(6.3, -1.3);
+  ctx.lineTo(2.8, -1.1);
+  ctx.closePath();
   ctx.fill();
-  ctx.stroke();
 
-  ctx.fillStyle = '#092c36';
   ctx.beginPath();
-  ctx.moveTo(-14, -6);
-  ctx.quadraticCurveTo(-18, -24, -2, -22);
-  ctx.quadraticCurveTo(6, -26, 14, -14);
-  ctx.lineTo(-12, -8);
+  ctx.moveTo(8.5, -3.8);
+  ctx.lineTo(11.4, -3.3);
+  ctx.lineTo(11.0, -1.4);
+  ctx.lineTo(8.3, -1.7);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+
+  ctx.fillStyle = colors.body;
+  ctx.strokeStyle = '#07161d';
+  ctx.lineWidth = 2.1;
+  ctx.beginPath();
+  ctx.moveTo(10.5, 6.5);
+  ctx.lineTo(-12, 8);
+  ctx.quadraticCurveTo(-15, -5 + cowlWave * 0.35, peakX, peakY);
+  ctx.quadraticCurveTo(-7, -21 + cowlWave * 0.4, 16, -9);
+  ctx.lineTo(1.5, -6.5);
+  ctx.lineTo(0.5, 4.8);
+  ctx.lineTo(11.2, 4.0);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
 
-  ctx.fillStyle = colors.trim;
-  roundRectPath(ctx, -15, -10, 30, 6, 2);
+  ctx.fillStyle = '#082832';
+  ctx.beginPath();
+  ctx.moveTo(-11, 6.5);
+  ctx.quadraticCurveTo(-14.5, -4 + cowlWave * 0.35, peakX + 3.5, peakY + 1.5);
+  ctx.quadraticCurveTo(-10, -8 + cowlWave * 0.25, 0.2, 4.5);
+  ctx.closePath();
   ctx.fill();
+
+  ctx.strokeStyle = colors.trim;
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.moveTo(1.8, -6.3);
+  ctx.lineTo(15.2, -8.9);
+  ctx.quadraticCurveTo(-6, -19.8 + cowlWave * 0.4, peakX + 4.5, peakY + 1.1);
   ctx.stroke();
 
-  ctx.fillStyle = forgeFull ? '#ffffff' : colors.glow;
-  ctx.fillRect(5, -2, 6, 3);
+  ctx.beginPath();
+  ctx.moveTo(0.8, 5.2);
+  ctx.lineTo(10.6, 4.6);
+  ctx.stroke();
 
   ctx.restore();
   ctx.restore();
 
-  drawVeskSpear(ctx, pose.frontHandX, pose.frontHandY, pose.weaponAngle, colors, forgeRatio, forgeFull, time, true);
+  if (pose.weaponDropped) {
+    drawVeskSpear(ctx, 48, -1.5, -0.1, colors, forgeRatio, forgeFull, time, true);
+  } else {
+    drawVeskSpear(ctx, pose.frontHandX, pose.frontHandY, pose.weaponAngle, colors, forgeRatio, forgeFull, time, true);
+  }
 
-  const frontShX = shoulderX + 11;
-  const frontShY = shoulderY + 6;
-  const frontElbow = solveElbow(frontShX, frontShY, pose.frontHandX, pose.frontHandY, 30, 29, 1);
-  drawTaperedLimb(ctx, frontShX, frontShY, frontElbow.x, frontElbow.y, 14, 11, colors.skin);
-  drawTaperedLimb(ctx, frontElbow.x, frontElbow.y, pose.frontHandX, pose.frontHandY, 12, 9.5, colors.body);
+  const frontShX = shoulderX + 9;
+  const frontShY = shoulderY + 5;
+  const frontElbow = solveElbow(frontShX, frontShY, pose.frontHandX, pose.frontHandY, 32.5, 31.5, 1);
+  drawTaperedLimb(ctx, frontShX, frontShY, frontElbow.x, frontElbow.y, 10.8, 8.4, colors.skin);
+  drawTaperedLimb(ctx, frontElbow.x, frontElbow.y, pose.frontHandX, pose.frontHandY, 8.8, 6.8, colors.body);
   ctx.fillStyle = colors.trim;
   ctx.beginPath();
-  ctx.arc(pose.frontHandX, pose.frontHandY, 5.5, 0, Math.PI * 2);
+  ctx.arc(pose.frontHandX, pose.frontHandY, 4.5, 0, Math.PI * 2);
   ctx.fill();
 
   if (pose.guardShield) {
@@ -1851,7 +2568,6 @@ function drawVeskCharacter(ctx, f, pose, colors, forgeRatio, forgeFull, time) {
 
   drawAttackSwingTrail(ctx, pose.swingArc, colors, forgeRatio, time);
 }
-
 export function drawGame(ctx, game = {}) {
   if (!ctx) return;
 
@@ -1935,6 +2651,10 @@ export function drawGame(ctx, game = {}) {
 
   ctx.restore();
 }
+// Visual scale for fighters (panel revision 29 Nov 2026): characters render 1.5x
+// around their feet so silhouettes read at 720p. Logic (hitboxes, ranges) is unchanged.
+const VISUAL_SCALE = 1.5;
+
 export function drawFighter(ctx, f, time = 0) {
   if (!f) return;
   const def = f.def || DEFAULT_BRAM;
@@ -1956,7 +2676,7 @@ export function drawFighter(ctx, f, time = 0) {
 
   const heightAboveFloor = Math.max(0, STAGE.floorY - y);
   const shadowScale = clamp(1 - heightAboveFloor / 260, 0.35, 1);
-  const shadowRx = (f.state === 'ko' ? 68 : (isVesk ? 38 : 50)) * shadowScale;
+  const shadowRx = (f.state === 'ko' ? 68 : (isVesk ? 38 : 50)) * shadowScale * VISUAL_SCALE;
   ctx.save();
   ctx.fillStyle = `rgba(10, 5, 8, ${0.46 * shadowScale})`;
   ctx.beginPath();
@@ -1966,7 +2686,7 @@ export function drawFighter(ctx, f, time = 0) {
 
   ctx.save();
   ctx.translate(x, y);
-  ctx.scale(facing, 1);
+  ctx.scale(facing * VISUAL_SCALE, VISUAL_SCALE);
 
   if (forgeFull && f.state !== 'ko') {
     const auraPulse = 0.75 + 0.25 * Math.sin(time * 9);
@@ -2141,7 +2861,7 @@ function drawFighterHudSide(ctx, fighter, isLeft, animTime) {
     ctx.textAlign = isLeft ? 'left' : 'right';
     ctx.textBaseline = 'top';
     setBoldFont(ctx, 13);
-    ctx.fillStyle = COLORS.muted;
+    ctx.fillStyle = '#D6D3D1';
     const labelX = isLeft ? (forgeX + 4) : (forgeX + forgeW - 4);
     ctx.fillText(`FORGE ${Math.floor(forgeVal)}%`, labelX, forgeY + forgeH + 5);
   }

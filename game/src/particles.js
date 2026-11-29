@@ -26,42 +26,40 @@ export class Particles {
   spawnSparks(x, y, color = '#ff9a2e', count = 14, power = 7, rng = this.defaultRng) {
     const rand = pickRng(this.defaultRng, color, count, power, rng);
     const sparkColor = typeof color === 'string' ? color : '#ff9a2e';
-    const sparkCount = typeof count === 'number' ? Math.max(1, Math.floor(count)) : 14;
+    const rawCount = typeof count === 'number' ? Math.max(1, Math.floor(count)) : 14;
+    const sparkCount = rawCount <= 4 ? rawCount : Math.min(9, Math.max(5, Math.round(rawCount * 0.5)));
     const sparkPower = typeof power === 'number' ? power : 7;
-
-    // Subtle impact flash ring
-    this._push({
-      kind: 'ring',
-      x,
-      y,
-      radius: 6,
-      startRadius: 6,
-      endRadius: 24 + sparkPower * 2.4,
-      lineWidth: 2.5,
-      color: sparkColor,
-      life: 0,
-      maxLife: 9,
-      alpha: 1,
-    });
+    const clampedPower = Math.min(9, Math.max(3, sparkPower));
+    const baseAngle = rand() * TWO_PI;
 
     for (let i = 0; i < sparkCount; i++) {
-      const angle = rand() * TWO_PI;
-      const speed = (0.45 + rand() * 0.85) * sparkPower;
+      const sector = baseAngle + (i / sparkCount) * TWO_PI;
+      const angle = sector + (rand() - 0.5) * (TWO_PI / sparkCount) * 0.92;
+      const dirX = Math.cos(angle);
+      const dirY = Math.sin(angle);
+      const originOffset = 5 + rand() * 5;
+      const speed = (0.38 + rand() * 0.62) * clampedPower * 0.68;
+      const maxAlpha = 0.55 + rand() * 0.18;
+
       this._push({
         kind: 'spark',
-        x,
-        y,
-        vx: Math.cos(angle) * speed,
-        vy: Math.sin(angle) * speed - 0.8,
-        length: 9 + sparkPower * (0.9 + rand() * 0.9),
-        width: 1.6 + rand() * 1.8,
-        gravity: 0.28,
-        drag: 0.91,
+        shard: true,
+        x: x + dirX * originOffset,
+        y: y + dirY * originOffset,
+        vx: dirX * speed,
+        vy: dirY * speed - 0.35,
+        dirX,
+        dirY,
+        length: 10 + clampedPower * (0.65 + rand() * 0.85),
+        width: 1.05 + rand() * 0.75,
+        gravity: 0.12,
+        drag: 0.88,
         color: sparkColor,
         coreColor: '#fff7e0',
         life: 0,
-        maxLife: 11 + Math.floor(rand() * 10),
-        alpha: 1,
+        maxLife: 8 + Math.floor(rand() * 6),
+        maxAlpha,
+        alpha: maxAlpha,
       });
     }
   }
@@ -149,78 +147,80 @@ export class Particles {
     const rand = pickRng(this.defaultRng, color, rng);
     const burstColor = typeof color === 'string' ? color : '#ff5e1a';
 
-    // Primary KO shockwave ring
+    // Slim, translucent KO shockwave ripple starting outside core silhouette
     this._push({
       kind: 'ring',
       x,
       y,
-      radius: 14,
-      startRadius: 14,
-      endRadius: 195,
-      lineWidth: 7,
+      radius: 16,
+      startRadius: 16,
+      endRadius: 88,
+      lineWidth: 1.5,
       color: burstColor,
       life: 0,
-      maxLife: 28,
-      alpha: 1,
+      maxLife: 15,
+      maxAlpha: 0.42,
+      alpha: 0.42,
     });
 
-    // Secondary hot inner ring
-    this._push({
-      kind: 'ring',
-      x,
-      y,
-      radius: 8,
-      startRadius: 8,
-      endRadius: 120,
-      lineWidth: 4,
-      color: '#ffe8a3',
-      life: 0,
-      maxLife: 20,
-      alpha: 1,
-    });
-
-    // Radiating high-power KO sparks
+    // Sparse, razor-thin KO shards radiating outward without covering center
     const palette = [burstColor, '#ffae2b', '#fff1c9'];
-    for (let i = 0; i < 38; i++) {
-      const angle = (i / 38) * TWO_PI + (rand() - 0.5) * 0.22;
-      const speed = 4.5 + rand() * 11.5;
+    const shardCount = 14;
+    const baseAngle = rand() * TWO_PI;
+    for (let i = 0; i < shardCount; i++) {
+      const angle = baseAngle + (i / shardCount) * TWO_PI + (rand() - 0.5) * 0.36;
+      const dirX = Math.cos(angle);
+      const dirY = Math.sin(angle);
+      const originOffset = 8 + rand() * 10;
+      const speed = 3.2 + rand() * 6.4;
+      const maxAlpha = 0.52 + rand() * 0.2;
+
       this._push({
         kind: 'spark',
-        x,
-        y,
-        vx: Math.cos(angle) * speed,
-        vy: Math.sin(angle) * speed - 1.2,
-        length: 16 + rand() * 18,
-        width: 2.2 + rand() * 2.2,
-        gravity: 0.22,
-        drag: 0.94,
+        shard: true,
+        x: x + dirX * originOffset,
+        y: y + dirY * originOffset,
+        vx: dirX * speed,
+        vy: dirY * speed - 0.65,
+        dirX,
+        dirY,
+        length: 14 + rand() * 14,
+        width: 1.15 + rand() * 0.95,
+        gravity: 0.15,
+        drag: 0.9,
         color: palette[i % palette.length],
         coreColor: '#ffffff',
         life: 0,
-        maxLife: 22 + Math.floor(rand() * 18),
-        alpha: 1,
+        maxLife: 14 + Math.floor(rand() * 10),
+        maxAlpha,
+        alpha: maxAlpha,
       });
     }
 
-    // Glowing molten KO embers
-    for (let i = 0; i < 20; i++) {
+    // Light, semi-transparent KO ember flecks spawned outside body center
+    for (let i = 0; i < 7; i++) {
       const angle = rand() * TWO_PI;
-      const speed = 1.6 + rand() * 5.8;
+      const offset = 10 + rand() * 14;
+      const speed = 2.0 + rand() * 4.2;
+      const maxAlpha = 0.48 + rand() * 0.18;
+
       this._push({
         kind: 'ember',
-        x: x + (rand() - 0.5) * 16,
-        y: y + (rand() - 0.5) * 16,
+        slim: true,
+        x: x + Math.cos(angle) * offset,
+        y: y + Math.sin(angle) * offset,
         vx: Math.cos(angle) * speed,
-        vy: Math.sin(angle) * speed - 1.4,
+        vy: Math.sin(angle) * speed - 1.3,
         buoyancy: -0.04,
-        drag: 0.95,
+        drag: 0.93,
         swayPhase: rand() * TWO_PI,
-        swayAmp: 0.25 + rand() * 0.35,
-        radius: 3 + rand() * 3.8,
+        swayAmp: 0.2 + rand() * 0.25,
+        radius: 1.2 + rand() * 1.2,
         color: i % 2 === 0 ? burstColor : '#ffc44d',
         life: 0,
-        maxLife: 32 + Math.floor(rand() * 22),
-        alpha: 1,
+        maxLife: 20 + Math.floor(rand() * 14),
+        maxAlpha,
+        alpha: maxAlpha * 0.4,
       });
     }
   }
@@ -298,26 +298,27 @@ export class Particles {
       }
 
       const t = p.life / p.maxLife;
+      const baseAlpha = typeof p.maxAlpha === 'number' ? p.maxAlpha : 1;
 
       if (p.kind === 'spark') {
         p.vx *= p.drag;
         p.vy = p.vy * p.drag + p.gravity;
         p.x += p.vx;
         p.y += p.vy;
-        p.alpha = 1 - t;
+        p.alpha = baseAlpha * (1 - t);
       } else if (p.kind === 'ember') {
         p.vx *= p.drag;
         p.vy = p.vy * p.drag + p.buoyancy;
         p.x += p.vx + Math.sin(p.life * 0.12 + p.swayPhase) * p.swayAmp;
         p.y += p.vy;
-        p.alpha = t < 0.15 ? t / 0.15 : 1 - (t - 0.15) / 0.85;
+        p.alpha = baseAlpha * (t < 0.15 ? t / 0.15 : 1 - (t - 0.15) / 0.85);
       } else if (p.kind === 'ring') {
         const eased = 1 - (1 - t) * (1 - t);
         p.radius = p.startRadius + (p.endRadius - p.startRadius) * eased;
-        p.alpha = 1 - t;
+        p.alpha = baseAlpha * (1 - t);
       } else if (p.kind === 'glint') {
         p.angle += 0.06;
-        p.alpha = 1 - t;
+        p.alpha = baseAlpha * (1 - t);
       } else if (p.kind === 'text') {
         p.x += p.vx;
         p.y += p.vy;
@@ -345,36 +346,77 @@ export class Particles {
       if (p.kind === 'text' || p.alpha <= 0) continue;
 
       if (p.kind === 'ring') {
+        const fade = typeof p.maxAlpha === 'number' && p.maxAlpha > 0 ? p.alpha / p.maxAlpha : p.alpha;
         ctx.globalAlpha = Math.max(0, p.alpha * 0.85);
         ctx.strokeStyle = p.color;
-        ctx.lineWidth = Math.max(0.75, p.lineWidth * p.alpha);
+        ctx.lineWidth = Math.max(0.65, p.lineWidth * fade);
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.radius, 0, TWO_PI);
         ctx.stroke();
       } else if (p.kind === 'spark') {
-        const speed = Math.hypot(p.vx, p.vy) || 1;
-        const dx = p.vx / speed;
-        const dy = p.vy / speed;
-        const len = p.length * (0.45 + 0.55 * p.alpha);
-        const tailX = p.x - dx * len;
-        const tailY = p.y - dy * len;
-        const headX = p.x + dx * len * 0.3;
-        const headY = p.y + dy * len * 0.3;
+        if (p.shard) {
+          const rawSpeed = Math.hypot(p.vx, p.vy);
+          const dx = rawSpeed > 0.001 ? p.vx / rawSpeed : (p.dirX ?? 1);
+          const dy = rawSpeed > 0.001 ? p.vy / rawSpeed : (p.dirY ?? 0);
+          const nx = -dy;
+          const ny = dx;
+          const fade = typeof p.maxAlpha === 'number' && p.maxAlpha > 0 ? Math.min(1, p.alpha / p.maxAlpha) : p.alpha;
+          const len = p.length * (0.45 + 0.55 * fade);
+          const tailX = p.x - dx * len * 0.2;
+          const tailY = p.y - dy * len * 0.2;
+          const midX = p.x + dx * len * 0.35;
+          const midY = p.y + dy * len * 0.35;
+          const headX = p.x + dx * len * 0.8;
+          const headY = p.y + dy * len * 0.8;
+          const halfW = Math.max(0.35, p.width * 0.5 * (0.5 + 0.5 * fade));
 
-        ctx.globalAlpha = Math.max(0, p.alpha);
-        ctx.strokeStyle = p.color;
-        ctx.lineWidth = p.width;
-        ctx.beginPath();
-        ctx.moveTo(tailX, tailY);
-        ctx.lineTo(headX, headY);
-        ctx.stroke();
+          ctx.globalAlpha = Math.max(0, p.alpha);
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.moveTo(headX, headY);
+          ctx.lineTo(midX + nx * halfW, midY + ny * halfW);
+          ctx.lineTo(tailX, tailY);
+          ctx.lineTo(midX - nx * halfW, midY - ny * halfW);
+          ctx.closePath();
+          ctx.fill();
 
-        ctx.strokeStyle = p.coreColor;
-        ctx.lineWidth = Math.max(0.8, p.width * 0.45);
-        ctx.beginPath();
-        ctx.moveTo(p.x - dx * len * 0.4, p.y - dy * len * 0.4);
-        ctx.lineTo(headX, headY);
-        ctx.stroke();
+          const coreHalfW = halfW * 0.42;
+          const coreTailX = p.x + dx * len * 0.05;
+          const coreTailY = p.y + dy * len * 0.05;
+          ctx.globalAlpha = Math.max(0, p.alpha * 0.78);
+          ctx.fillStyle = p.coreColor;
+          ctx.beginPath();
+          ctx.moveTo(headX, headY);
+          ctx.lineTo(midX + nx * coreHalfW, midY + ny * coreHalfW);
+          ctx.lineTo(coreTailX, coreTailY);
+          ctx.lineTo(midX - nx * coreHalfW, midY - ny * coreHalfW);
+          ctx.closePath();
+          ctx.fill();
+        } else {
+          const speed = Math.hypot(p.vx, p.vy) || 1;
+          const dx = p.vx / speed;
+          const dy = p.vy / speed;
+          const len = p.length * (0.45 + 0.55 * p.alpha);
+          const tailX = p.x - dx * len;
+          const tailY = p.y - dy * len;
+          const headX = p.x + dx * len * 0.3;
+          const headY = p.y + dy * len * 0.3;
+
+          ctx.globalAlpha = Math.max(0, p.alpha);
+          ctx.strokeStyle = p.color;
+          ctx.lineWidth = p.width;
+          ctx.beginPath();
+          ctx.moveTo(tailX, tailY);
+          ctx.lineTo(headX, headY);
+          ctx.stroke();
+
+          ctx.strokeStyle = p.coreColor;
+          ctx.lineWidth = Math.max(0.8, p.width * 0.45);
+          ctx.beginPath();
+          ctx.moveTo(p.x - dx * len * 0.4, p.y - dy * len * 0.4);
+          ctx.lineTo(headX, headY);
+          ctx.stroke();
+        }
       } else if (p.kind === 'glint') {
         const arm = p.size * (0.7 + 0.5 * (1 - p.alpha));
         ctx.save();
@@ -400,11 +442,13 @@ export class Particles {
         ctx.stroke();
         ctx.restore();
       } else if (p.kind === 'ember') {
-        const r = Math.max(0.5, p.radius * (0.5 + 0.5 * p.alpha));
-        ctx.globalAlpha = Math.max(0, p.alpha * 0.28);
+        const fade = typeof p.maxAlpha === 'number' && p.maxAlpha > 0 ? Math.min(1, p.alpha / p.maxAlpha) : p.alpha;
+        const r = Math.max(0.5, p.radius * (0.5 + 0.5 * fade));
+        const haloScale = p.slim ? 1.45 : 2.1;
+        ctx.globalAlpha = Math.max(0, p.alpha * (p.slim ? 0.2 : 0.28));
         ctx.fillStyle = p.color;
         ctx.beginPath();
-        ctx.arc(p.x, p.y, r * 2.1, 0, TWO_PI);
+        ctx.arc(p.x, p.y, r * haloScale, 0, TWO_PI);
         ctx.fill();
 
         ctx.globalAlpha = Math.max(0, p.alpha);
