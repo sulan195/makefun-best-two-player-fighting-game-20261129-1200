@@ -11,7 +11,7 @@ const EMPTY_INPUT = Object.freeze({
   dash: false,
 });
 
-const VALID_MOVES = new Set(['light', 'heavy', 'sweep', 'special']);
+const VALID_MOVES = new Set(['light', 'heavy', 'sweep', 'special', 'throw']);
 const DASH_FRAMES = 8;
 const DASH_COOLDOWN_FRAMES = 22;
 const DASH_SPEED_MULT = 2.6;
@@ -81,6 +81,14 @@ export class Match {
       { frames: 0, dir: 1, cooldown: 0 },
       { frames: 0, dir: -1, cooldown: 0 },
     ];
+    this._combo = [
+      { seq: [], lastHitFrame: -9999 },
+      { seq: [], lastHitFrame: -9999 },
+    ];
+    this.comboInfo = [
+      { count: 0, finisherName: null, frames: 0 },
+      { count: 0, finisherName: null, frames: 0 },
+    ];
 
     this.startRound();
   }
@@ -104,6 +112,11 @@ export class Match {
       this._dashState[i].frames = 0;
       this._dashState[i].dir = i === 0 ? 1 : -1;
       this._dashState[i].cooldown = 0;
+      this._combo[i].seq = [];
+      this._combo[i].lastHitFrame = -9999;
+      this.comboInfo[i].count = 0;
+      this.comboInfo[i].finisherName = null;
+      this.comboInfo[i].frames = 0;
     }
   }
 
@@ -190,6 +203,21 @@ export class Match {
     if (buf.move) {
       if (fighter.state === 'block') {
         fighter.endBlock();
+      }
+      // Combo cancel: a landed hit lets the attacker cancel the current
+      // move's recovery straight into the next input — the mechanism that
+      // makes combo strings physically connect.
+      if (
+        fighter.state === 'attack' &&
+        fighter.movePhase === 'recovery' &&
+        fighter.canCancel
+      ) {
+        fighter.state = 'idle';
+        fighter.stateFrame = 0;
+        fighter.move = null;
+        fighter.movePhase = null;
+        fighter.hasHit = false;
+        fighter.canCancel = false;
       }
       if (fighter.canAct()) {
         const moveKey = buf.move;
@@ -372,6 +400,8 @@ export class Match {
         const hurtBox = defender.hurtBox();
         if (atkBox && hurtBox && aabbOverlap(atkBox, hurtBox)) {
           const moveObj = resolveMoveData(attacker);
+          // Throws cannot grab an airborne defender.
+          if (moveObj && moveObj.grab && !defender.onGround) continue;
           if (moveObj) {
             const ox1 = Math.max(atkBox.x, hurtBox.x);
             const ox2 = Math.min(atkBox.x + atkBox.w, hurtBox.x + hurtBox.w);
@@ -392,18 +422,95 @@ export class Match {
     for (const hit of pendingHits) {
       const { attacker, defender, move, x, y } = hit;
       const hpBefore = defender.hp;
-      const outcome = defender.takeHit(move, attacker);
+      const attackerIdx = attacker === p1 ? 0 : 1;
+      const moveKey = typeof attacker.move === 'string' ? attacker.move : null;
+
+      // Predict the block exactly the way Fighter.takeHit decides it, so a
+      // combo can be priced before damage is applied. A mispredict in a
+      // same-frame trade only costs the scaling, never correctness of HP
+      // (blocked damage is flat chip either way).
+      const inBlockState =
+        defender.onGround &&
+        (defender.state === 'block' || defender.state === 'blockstun');
+      const willBlock =
+        !move.grab &&
+        inBlockState &&
+        (move.height === 'low' ? defender.isCrouching() : true);
+
+      let effectiveMove = move;
+      let comboCount = 0;
+      let finisherName = null;
+      if (!willBlock && moveKey) {
+        const tracker = this._combo[attackerIdx];
+        const gap = this.frame - tracker.lastHitFrame;
+        // True-combo rule: the chain only extends while the defender is
+        // still reeling from the previous hit. A fresh neutral poke always
+        // starts at count 1 with unscaled damage.
+        const seq =
+          defender.state === 'hitstun' && gap <= TIMING.comboWindow
+            ? [...tracker.seq, moveKey]
+            : [moveKey];
+        comboCount = seq.length;
+        const scale =
+          comboCount >= 2 ? [0.85, 0.7, 0.6][Math.min(comboCount - 2, 2)] : 1;
+        let dmg = Math.max(1, Math.round((move.damage || 0) * scale));
+        const comboDef = attacker.def && attacker.def.COMBO;
+        if (
+          comboDef &&
+          Array.isArray(comboDef.seq) &&
+          seq.length >= comboDef.seq.length &&
+          comboDef.seq.every((k, i) => seq[seq.length - comboDef.seq.length + i] === k)
+        ) {
+          finisherName = comboDef.name;
+          dmg += comboDef.finisherBonus || 0;
+        }
+        effectiveMove = {
+          ...move,
+          damage: dmg,
+          hitstop: (move.hitstop || 0) + (finisherName ? 4 : 0),
+          _comboSeq: seq,
+          _finisher: finisherName,
+        };
+      }
+
+      const outcome = defender.takeHit(effectiveMove, attacker);
       if (!outcome) continue;
 
       attacker.hasHit = true;
-      this.hitstopFrames = Math.max(this.hitstopFrames, move.hitstop || 0);
+      this.hitstopFrames = Math.max(this.hitstopFrames, effectiveMove.hitstop || 0);
 
       const baseGain = move.forgeGain || 0;
       if (outcome === 'block') {
         attacker.forge = clamp(attacker.forge + baseGain + 2, 0, TIMING.forgeMax);
-        defender.forge = clamp(defender.forge + 4, 0, TIMING.forgeMax);
+        // Blocking builds only a little Forge (anti-turtle: holding guard
+        // must not be the fastest route to a full meter).
+        defender.forge = clamp(defender.forge + TIMING.forgePerBlockedHit, 0, TIMING.forgeMax);
       } else {
         attacker.forge = clamp(attacker.forge + baseGain, 0, TIMING.forgeMax);
+      }
+
+      // Combo bookkeeping: only clean landed hits extend the chain; a
+      // blocked or guard-broken hit ends it.
+      if (outcome === 'hit' || outcome === 'ko') {
+        attacker.canCancel = true;
+        if (effectiveMove._comboSeq) {
+          // Chain-extending hits guarantee enough hitstun for the next
+          // link to land (the slowest link, BRAM's heavy, needs 16f).
+          if (comboCount >= 2 && defender.state === 'hitstun' && defender.stunFrames < 22) {
+            defender.stunFrames = 22;
+          }
+          const tracker = this._combo[attackerIdx];
+          tracker.seq = finisherName ? [] : effectiveMove._comboSeq;
+          tracker.lastHitFrame = this.frame;
+          this.comboInfo[attackerIdx] = {
+            count: comboCount,
+            finisherName,
+            frames: 75,
+          };
+        }
+      } else {
+        this._combo[attackerIdx].seq = [];
+        this._combo[attackerIdx].lastHitFrame = -9999;
       }
 
       const hpLost = Math.max(0, hpBefore - defender.hp);
@@ -411,23 +518,28 @@ export class Match {
         defender.hp <= 0 || outcome === 'ko'
           ? 'ko'
           : outcome === 'block'
-          ? 'block'
-          : 'hit';
+            ? 'block'
+            : outcome === 'guardbreak'
+              ? 'guardbreak'
+              : 'hit';
       const damage =
         eventType === 'block'
           ? hpLost > 0
             ? hpLost
             : TIMING.chipDamage
-          : move.damage !== undefined
-          ? move.damage
-          : hpLost;
+          : effectiveMove.damage !== undefined
+            ? effectiveMove.damage
+            : hpLost;
 
       const eventPayload = {
         type: eventType,
         attacker,
         defender,
-        move,
+        move: effectiveMove,
         damage,
+        combo: comboCount >= 2 ? comboCount : 0,
+        finisher: finisherName,
+        throw: Boolean(move.grab),
         x,
         y,
       };
@@ -535,6 +647,9 @@ export class Match {
 
   update(inputs = []) {
     this.frame += 1;
+    for (const info of this.comboInfo) {
+      if (info.frames > 0) info.frames -= 1;
+    }
     const p1In = normalizeInput(inputs && inputs[0]);
     const p2In = normalizeInput(inputs && inputs[1]);
     const normalizedInputs = [p1In, p2In];
@@ -667,6 +782,26 @@ export class CpuBrain {
     if (me.forge >= TIMING.forgeMax && distance <= specialRange && f % 16 < 6) {
       out.move = 'special';
       return out;
+    }
+
+    // 5b. Point-blank: sometimes throw a blocking opponent (throws beat guard)
+    if (distance <= 58 && moves.throw && f % 96 >= 44 && f % 96 < 48) {
+      out.move = 'throw';
+      return out;
+    }
+
+    // 5c. Combo strings: a repeating light, light, heavy pattern in range
+    // lets the CPU land each character's named combo on a readable cadence.
+    if (distance <= lightRange + 6) {
+      const comboCycle = f % 168;
+      if ((comboCycle >= 100 && comboCycle < 103) || (comboCycle >= 110 && comboCycle < 113)) {
+        out.move = 'light';
+        return out;
+      }
+      if (comboCycle >= 120 && comboCycle < 123 && distance <= heavyRange) {
+        out.move = 'heavy';
+        return out;
+      }
     }
 
     // 6. Close/mid-range deterministic offense: light pokes with occasional sweep/heavy mixups

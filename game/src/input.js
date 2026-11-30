@@ -225,15 +225,24 @@ export class Input {
       (shiftHeld && (leftJust || rightJust)) ||
       (shiftJust && (left || right));
 
+    const lightJust = this.justPressed.has(keys.light);
+    const heavyJust = this.justPressed.has(keys.heavy);
+    // Throw = Light+Heavy together; pressing one while the other is held
+    // also counts, so the chord does not need a same-frame press.
+    const throwPressed =
+      (lightJust && this.down.has(keys.heavy)) ||
+      (heavyJust && this.down.has(keys.light));
+
     return {
       left,
       right,
       jump: this.justPressed.has(keys.jump),
       crouch,
       block,
-      light: this.justPressed.has(keys.light),
-      heavy: this.justPressed.has(keys.heavy),
+      light: lightJust,
+      heavy: heavyJust,
       special: this.justPressed.has(keys.special),
+      throw: throwPressed,
       dash: shiftDash || doubleTapDash,
     };
   }

@@ -1,6 +1,6 @@
 // game/src/fighters.js
 
-import { FIGHTERS, STAGE, TIMING } from './config.js';
+import { FIGHTERS, STAGE, TIMING, ALT_COLORS } from './config.js';
 
 const GRAVITY = 0.65;
 const GROUND_FRICTION = 0.82;
@@ -22,8 +22,8 @@ function normalizeStep(dt) {
 }
 
 export class Fighter {
-  constructor(defKey, x, facing) {
-    const def = FIGHTERS[defKey];
+  constructor(defKey, x, facing, defOverride = null) {
+    const def = defOverride || FIGHTERS[defKey];
     if (!def) {
       throw new Error(`Unknown fighter definition: ${defKey}`);
     }
@@ -48,6 +48,10 @@ export class Fighter {
 
     this.hp = def.hp;
     this.forge = 0;
+    this.guard = TIMING.guardMax;
+    this.guardRegenTimer = 0;
+    this.blockstunFlash = 0;
+    this.canCancel = false;
 
     this.state = 'idle';
     this.stateFrame = 0;
@@ -222,6 +226,7 @@ export class Fighter {
     this.phaseFrame = 0;
     this.stunFrames = 0;
     this.hasHit = false;
+    this.canCancel = false;
     this.attackId += 1;
     return true;
   }
@@ -299,21 +304,82 @@ export class Fighter {
     const inBlockState =
       this.onGround && (this.state === 'block' || this.state === 'blockstun');
     const crouchBlocking = inBlockState && this.isCrouching();
+    // Throws/grabs are unblockable — they are the answer to turtling.
     const isBlocked =
-      inBlockState && (height === 'low' ? crouchBlocking : true);
+      !resolvedMove.grab &&
+      inBlockState &&
+      (height === 'low' ? crouchBlocking : true);
 
     if (isBlocked) {
+      // Guard meter: blocking drains guard; an empty guard breaks and
+      // leaves the defender wide open (chip still cannot kill).
+      const drain =
+        typeof resolvedMove.guardDrain === 'number'
+          ? resolvedMove.guardDrain
+          : damage <= 5
+            ? 8
+            : damage <= 11
+              ? 14
+              : 20;
+      this.guard = Math.max(0, this.guard - drain);
+      this.guardRegenTimer = 0;
+      if (this.guard <= 0) {
+        this.guard = TIMING.guardMax;
+        this.state = 'hitstun';
+        this.stateFrame = 0;
+        this.phaseFrame = 0;
+        this.stunFrames = TIMING.guardBreakStun;
+        this.move = null;
+        this.movePhase = null;
+        this.hasHit = false;
+        this.crouching = false;
+        this.vx = pushDir * knockback * 0.8;
+        return 'guardbreak';
+      }
       const chip = damage > 0 ? TIMING.chipDamage : 0;
       this.hp = Math.max(1, this.hp - chip);
       this.state = 'blockstun';
       this.stateFrame = 0;
       this.stunFrames = TIMING.blockstun;
+      this.blockstunFlash = 16;
       this.move = null;
       this.movePhase = null;
       this.hasHit = false;
       this.vx = pushDir * knockback * 0.6;
 
       return 'block';
+    }
+
+    if (resolvedMove.grab) {
+      // A landed throw: long stun, full knockback, no armor check.
+      this.hp = Math.max(0, this.hp - damage);
+      if (this.hp <= 0) {
+        this.hp = 0;
+        this.state = 'ko';
+        this.stateFrame = 0;
+        this.phaseFrame = 0;
+        this.stunFrames = 0;
+        this.move = null;
+        this.movePhase = null;
+        this.hasHit = false;
+        this.crouching = false;
+        this.vx = pushDir * Math.max(knockback, 6);
+        if (this.onGround) {
+          this.vy = -5.5;
+          this.onGround = false;
+        }
+        return 'ko';
+      }
+      this.state = 'hitstun';
+      this.stateFrame = 0;
+      this.phaseFrame = 0;
+      this.stunFrames = 26;
+      this.move = null;
+      this.movePhase = null;
+      this.hasHit = false;
+      this.crouching = false;
+      this.vx = pushDir * knockback;
+      return 'hit';
     }
 
     // Forge gain is applied exactly once, by Match.resolveHits() (the single
@@ -405,6 +471,7 @@ export class Fighter {
           this.move = null;
           this.movePhase = null;
           this.hasHit = false;
+          this.canCancel = false;
           this.crouching = false;
         } else if (this.stateFrame >= recoveryStart) {
           this.movePhase = 'recovery';
@@ -431,6 +498,36 @@ export class Fighter {
         this.stateFrame = 0;
         this.stunFrames = 0;
       }
+    }
+
+    // Sliding attacks (JUNO's slide kick / flurry rush, VESK's deck sweep)
+    // carry the fighter forward through startup and active frames.
+    if (this.state === 'attack' && this.onGround) {
+      const slideDef = this.currentMove();
+      if (
+        slideDef &&
+        typeof slideDef.slide === 'number' &&
+        slideDef.slide > 0 &&
+        (this.movePhase === 'startup' || this.movePhase === 'active')
+      ) {
+        this.x += this.facing * slideDef.slide * step;
+      }
+    }
+
+    // Guard meter refills once the fighter has spent a while not blocking.
+    if (this.state === 'block' || this.state === 'blockstun') {
+      this.guardRegenTimer = 0;
+    } else if (this.guard < TIMING.guardMax) {
+      this.guardRegenTimer += step;
+      if (this.guardRegenTimer > TIMING.guardRegenDelay) {
+        this.guard = Math.min(
+          TIMING.guardMax,
+          this.guard + TIMING.guardRegenRate * step
+        );
+      }
+    }
+    if (this.blockstunFlash > 0) {
+      this.blockstunFlash = Math.max(0, this.blockstunFlash - step);
     }
 
     this.x += this.vx * step;
@@ -552,6 +649,10 @@ export class Fighter {
     this.facing = facing === -1 ? -1 : 1;
 
     this.hp = this.def.hp;
+    this.guard = TIMING.guardMax;
+    this.guardRegenTimer = 0;
+    this.blockstunFlash = 0;
+    this.canCancel = false;
     this.state = 'idle';
     this.stateFrame = 0;
     this.phaseFrame = 0;
@@ -572,6 +673,14 @@ export class Fighter {
   }
 }
 
-export function createFighterPair() {
-  return [new Fighter('BRAM', 420, 1), new Fighter('VESK', 860, -1)];
+export function createFighterPair(keyA = 'BRAM', keyB = 'VESK') {
+  const p1 = new Fighter(keyA, 420, 1);
+  // Mirror match: P2 wears the alternate palette so the twin silhouettes
+  // stay readable.
+  if (keyA === keyB && ALT_COLORS[keyB]) {
+    const base = FIGHTERS[keyB];
+    const altDef = { ...base, colors: { ...base.colors, ...ALT_COLORS[keyB] } };
+    return [p1, new Fighter(keyB, 860, -1, altDef)];
+  }
+  return [p1, new Fighter(keyB, 860, -1)];
 }

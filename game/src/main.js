@@ -2,7 +2,15 @@ import { STAGE } from './config.js';
 import { createFighterPair } from './fighters.js';
 import { Match, CpuBrain } from './combat.js';
 import { Particles } from './particles.js';
-import { drawGame, drawMenu, drawHowTo } from './render.js';
+import {
+  drawGame,
+  drawMenu,
+  drawHowTo,
+  drawSelect,
+  drawShowdown,
+  selectCardRect,
+  ROSTER_ORDER,
+} from './render.js';
 import { SoundBank } from './audio.js';
 import { Input } from './input.js';
 import { applyShot } from './shots.js';
@@ -58,6 +66,7 @@ function toMatchInput(raw) {
   let move = null;
   if (typeof r.move === 'string' && r.move) move = r.move;
   else if (r.special) move = 'special';
+  else if (r.throw) move = 'throw';
   else if (r.heavy) move = 'heavy';
   else if (r.crouch && r.light) move = 'sweep';
   else if (r.light) move = 'light';
@@ -254,6 +263,12 @@ export function startGame(canvas) {
     shot: null,
     frozen: false,
     bannerText: '',
+    select: null,
+    selectPreview: null,
+    showdown: null,
+    picks: ['BRAM', 'VESK'],
+    menuIdle: 0,
+    demoIndex: 0,
   };
 
   function playSound(name) {
@@ -324,6 +339,18 @@ export function startGame(canvas) {
         // Damage number sits up-right of the victim's head (panel fix 29 Nov 2026:
         // it used to overlap the face at y-22).
         particles?.spawnDamageNumber?.(x + 42, y - 64, Math.max(1, Math.round(damage)));
+        if (ev.finisher) {
+          particles?.spawnDamageNumber?.(
+            x + 42,
+            y - 100,
+            `${ev.finisher}!`,
+            attacker?.def?.colors?.glow || '#ffd24a'
+          );
+          particles?.spawnBurst?.(x, y);
+        }
+        if (ev.throw) {
+          particles?.spawnBurst?.(x, y);
+        }
       } catch (_) {}
 
       if (
@@ -368,6 +395,23 @@ export function startGame(canvas) {
       if (!(game.match?.hitstopFrames > 0) && game.match) {
         game.match.hitstopFrames = 4;
       }
+      return;
+    }
+
+    if (type === 'guardbreak') {
+      const defender = resolveDefender(ev);
+      const chest = getChestCoords(defender, CANVAS_WIDTH * 0.5);
+      const x = typeof ev.x === 'number' ? ev.x : chest.x;
+      const y = typeof ev.y === 'number' ? ev.y : chest.y;
+
+      try {
+        particles?.spawnBlockSpark?.(x, y);
+        particles?.spawnSparks?.(x, y);
+        particles?.spawnDamageNumber?.(x + 30, y - 88, 'GUARD BREAK!', '#ef4444');
+      } catch (_) {}
+      playSound('heavy');
+      addShake(9);
+      game.flash = Math.max(game.flash, 0.3);
       return;
     }
 
@@ -431,8 +475,10 @@ export function startGame(canvas) {
 
   game.match = new Match(fighters, handleMatchEvent);
 
-  function startMatch(targetMode, isDemo = false) {
-    const nextPair = createFighterPair();
+  function startMatch(targetMode, isDemo = false, picks = null) {
+    const nextPair = picks
+      ? createFighterPair(picks[0], picks[1])
+      : createFighterPair();
     const nextFighters = Array.isArray(nextPair)
       ? nextPair
       : [nextPair.p1 || nextPair[0], nextPair.p2 || nextPair[1]];
@@ -448,6 +494,8 @@ export function startGame(canvas) {
     game.match = nextMatch;
     game.mode = targetMode;
     game.demo = Boolean(isDemo);
+    game.picks = picks ? [picks[0], picks[1]] : ['BRAM', 'VESK'];
+    game.menuIdle = 0;
     game.paused = false;
     game.pauseIndex = 0;
     game.shakeX = 0;
@@ -462,10 +510,108 @@ export function startGame(canvas) {
     nextMatch.startRound();
   }
 
+  const DEMO_PAIRS = [
+    ['SABLE', 'JUNO'],
+    ['BRAM', 'VESK'],
+    ['BRAM', 'SABLE'],
+    ['VESK', 'JUNO'],
+    ['BRAM', 'JUNO'],
+    ['VESK', 'SABLE'],
+  ];
+
+  function startDemoMatch() {
+    const picks = DEMO_PAIRS[game.demoIndex % DEMO_PAIRS.length];
+    game.demoIndex += 1;
+    startMatch('cpu', true, picks);
+  }
+
+  function refreshSelectPreview() {
+    const s = game.select;
+    if (!s) return;
+    const pair = createFighterPair(ROSTER_ORDER[s.p1Idx], ROSTER_ORDER[s.p2Idx]);
+    pair[0].x = 330;
+    pair[1].x = 950;
+    game.selectPreview = pair;
+  }
+
+  function enterSelect(forMode) {
+    game.mode = 'select';
+    game.demo = false;
+    game.paused = false;
+    game.select = {
+      forMode,
+      p1Idx: 0,
+      p2Idx: 1,
+      p1Locked: false,
+      p2Locked: false,
+      framesLeft: 900,
+    };
+    game.menuIdle = 0;
+    refreshSelectPreview();
+  }
+
+  function lockP1() {
+    const s = game.select;
+    if (!s || s.p1Locked) return;
+    s.p1Locked = true;
+    if (s.forMode === 'cpu') {
+      // CPU draw: 85% a different fighter, 15% a mirror match.
+      let idx;
+      if (nextSeededUnit(game) < 0.15) {
+        idx = s.p1Idx;
+      } else {
+        const others = [0, 1, 2, 3].filter((i) => i !== s.p1Idx);
+        idx = others[Math.floor(nextSeededUnit(game) * others.length)];
+      }
+      s.p2Idx = idx;
+      s.p2Locked = true;
+      refreshSelectPreview();
+    }
+  }
+
+  function confirmSelect() {
+    const s = game.select;
+    if (!s) return;
+    const picks = [ROSTER_ORDER[s.p1Idx], ROSTER_ORDER[s.p2Idx]];
+    const forMode = s.forMode;
+    game.select = null;
+    game.selectPreview = null;
+    startMatch(forMode, false, picks);
+    game.mode = 'showdown';
+    game.showdown = {
+      p1Name: game.fighters[0].def.name,
+      p2Name: game.fighters[1].def.name,
+      frames: 45,
+      forMode,
+    };
+  }
+
+  function tickSelect() {
+    const s = game.select;
+    if (!s) return;
+    for (const pf of game.selectPreview || []) {
+      pf.stateFrame = (pf.stateFrame || 0) + 1;
+    }
+    // VS CPU: the CPU card roulettes until P1 locks in.
+    if (s.forMode === 'cpu' && !s.p1Locked && game.frame % 8 === 0) {
+      s.p2Idx = (s.p2Idx + 1) % ROSTER_ORDER.length;
+      refreshSelectPreview();
+    }
+    s.framesLeft -= 1;
+    if (s.framesLeft <= 0) {
+      if (!s.p1Locked) lockP1();
+      if (s.forMode === 'versus') s.p2Locked = true;
+    }
+  }
+
   function quitToMenu() {
     game.paused = false;
     game.pauseIndex = 0;
     game.demo = false;
+    game.select = null;
+    game.selectPreview = null;
+    game.showdown = null;
+    game.menuIdle = 0;
     game.mode = 'menu';
     game.shakeX = 0;
     game.shakeY = 0;
@@ -479,9 +625,9 @@ export function startGame(canvas) {
 
   function activateMenuSelection(index) {
     if (index === 0) {
-      startMatch('versus', false);
+      enterSelect('versus');
     } else if (index === 1) {
-      startMatch('cpu', false);
+      enterSelect('cpu');
     } else if (index === 2) {
       game.mode = 'howto';
     }
@@ -539,6 +685,7 @@ export function startGame(canvas) {
     } catch (_) {}
 
     if (game.frozen) return;
+    game.menuIdle = 0;
     const { x, y } = toLogicalCoords(e.clientX, e.clientY);
 
     if (game.mode === 'menu') {
@@ -546,6 +693,38 @@ export function startGame(canvas) {
       if (idx !== -1) {
         game.menuIndex = idx;
         activateMenuSelection(idx);
+      }
+      return;
+    }
+
+    if (game.mode === 'select') {
+      const s = game.select;
+      if (s) {
+        let cardIdx = -1;
+        for (let i = 0; i < ROSTER_ORDER.length; i++) {
+          const r = selectCardRect(i);
+          if (x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) {
+            cardIdx = i;
+            break;
+          }
+        }
+        if (cardIdx !== -1) {
+          if (!s.p1Locked) {
+            if (s.p1Idx === cardIdx) lockP1();
+            else {
+              s.p1Idx = cardIdx;
+              refreshSelectPreview();
+            }
+          } else if (s.forMode === 'versus' && !s.p2Locked) {
+            if (s.p2Idx === cardIdx) s.p2Locked = true;
+            else {
+              s.p2Idx = cardIdx;
+              refreshSelectPreview();
+            }
+          }
+        } else if (s.p1Locked && (s.forMode === 'cpu' || s.p2Locked)) {
+          confirmSelect();
+        }
       }
       return;
     }
@@ -595,6 +774,56 @@ export function startGame(canvas) {
     }
 
     if (game.frozen) return;
+    game.menuIdle = 0;
+
+    if (game.mode === 'select') {
+      if (e.repeat) return;
+      const s = game.select;
+      if (!s) return;
+      if (code === 'Escape') {
+        quitToMenu();
+        return;
+      }
+      // Player 1: A/D move, F lock, G unlock
+      if (!s.p1Locked) {
+        if (code === 'KeyA') {
+          s.p1Idx = (s.p1Idx + ROSTER_ORDER.length - 1) % ROSTER_ORDER.length;
+          refreshSelectPreview();
+        } else if (code === 'KeyD') {
+          s.p1Idx = (s.p1Idx + 1) % ROSTER_ORDER.length;
+          refreshSelectPreview();
+        } else if (code === 'KeyF') {
+          lockP1();
+        }
+      } else if (code === 'KeyG') {
+        s.p1Locked = false;
+        if (s.forMode === 'cpu') s.p2Locked = false;
+      }
+      // Player 2 (versus): arrows move, Comma lock, Period unlock
+      if (s.forMode === 'versus') {
+        if (!s.p2Locked) {
+          if (code === 'ArrowLeft') {
+            s.p2Idx = (s.p2Idx + ROSTER_ORDER.length - 1) % ROSTER_ORDER.length;
+            refreshSelectPreview();
+          } else if (code === 'ArrowRight') {
+            s.p2Idx = (s.p2Idx + 1) % ROSTER_ORDER.length;
+            refreshSelectPreview();
+          } else if (code === 'Comma') {
+            s.p2Locked = true;
+          }
+        } else if (code === 'Period') {
+          s.p2Locked = false;
+        }
+      }
+      if (
+        code === 'Enter' &&
+        s.p1Locked &&
+        (s.forMode === 'cpu' || s.p2Locked)
+      ) {
+        confirmSelect();
+      }
+      return;
+    }
 
     if (game.mode === 'menu') {
       if (code === 'ArrowUp' || code === 'KeyW') {
@@ -657,7 +886,7 @@ export function startGame(canvas) {
       }
 
       if (code === 'KeyR' && game.match?.phase === 'matchEnd') {
-        startMatch(game.mode === 'cpu' ? 'cpu' : 'versus', game.demo);
+        startMatch(game.mode === 'cpu' ? 'cpu' : 'versus', game.demo, game.picks);
       }
     }
   };
@@ -677,12 +906,28 @@ export function startGame(canvas) {
   const demoParam = params.get('demo');
 
   if (shotParam) {
+    // Optional ?pair=SABLE,JUNO stages the shot with a different roster
+    // pairing (used by the rev4 dossier: burst/block/ko show the new
+    // fighters, the cover keeps the BRAM/VESK rivalry).
+    const pairParam = params.get('pair');
+    if (pairParam) {
+      try {
+        const [ka, kb] = pairParam.split(',').map((s) => s.trim().toUpperCase());
+        const pair = createFighterPair(ka, kb);
+        game.fighters = pair;
+        game.p1 = pair[0];
+        game.p2 = pair[1];
+        game.match = new Match(pair, handleMatchEvent);
+      } catch (_) {
+        // Unknown pair keys: keep the default BRAM/VESK staging.
+      }
+    }
     game.match.startRound();
     applyShot(game, shotParam);
     game.shot = shotParam;
     game.frozen = true;
   } else if (demoParam === '1' || demoParam === 'true') {
-    startMatch('cpu', true);
+    startDemoMatch();
   }
 
   function decayEffects() {
@@ -716,6 +961,34 @@ export function startGame(canvas) {
       game.frame += 1;
       game.time = game.frame * FIXED_DT;
       decayEffects();
+      if (game.mode === 'menu') {
+        // Attract mode: 10 idle seconds on the title screen starts a
+        // rotating CPU demo showcasing the whole roster.
+        game.menuIdle += 1;
+        if (game.menuIdle >= 600) {
+          startDemoMatch();
+        }
+      }
+      return;
+    }
+
+    if (game.mode === 'select') {
+      game.frame += 1;
+      game.time = game.frame * FIXED_DT;
+      decayEffects();
+      tickSelect();
+      return;
+    }
+
+    if (game.mode === 'showdown') {
+      game.frame += 1;
+      game.time = game.frame * FIXED_DT;
+      decayEffects();
+      game.showdown.frames -= 1;
+      if (game.showdown.frames <= 0) {
+        game.mode = game.showdown.forMode;
+        game.showdown = null;
+      }
       return;
     }
 
@@ -794,7 +1067,7 @@ export function startGame(canvas) {
     stepParticles(particles);
 
     if (game.demo && match.phase === 'matchEnd' && match.phaseFrame > 180) {
-      startMatch('cpu', true);
+      startDemoMatch();
     }
   }
 
@@ -803,10 +1076,15 @@ export function startGame(canvas) {
     ctx.save();
     if (game.mode === 'menu') {
       drawMenu(ctx, game);
+    } else if (game.mode === 'select') {
+      drawSelect(ctx, game);
     } else if (game.mode === 'howto') {
       drawHowTo(ctx, game);
     } else {
       drawGame(ctx, game);
+      if (game.mode === 'showdown') {
+        drawShowdown(ctx, game);
+      }
       if (game.paused) {
         drawPauseOverlay(ctx, game);
       }

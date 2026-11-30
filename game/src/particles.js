@@ -404,18 +404,25 @@ export class Particles {
 
           ctx.globalAlpha = Math.max(0, p.alpha);
           ctx.strokeStyle = p.color;
-          ctx.lineWidth = p.width;
+          ctx.lineWidth = p.width * 1.8;
           ctx.beginPath();
           ctx.moveTo(tailX, tailY);
           ctx.lineTo(headX, headY);
           ctx.stroke();
 
           ctx.strokeStyle = p.coreColor;
-          ctx.lineWidth = Math.max(0.8, p.width * 0.45);
+          ctx.lineWidth = Math.max(0.8, p.width * 0.8);
           ctx.beginPath();
           ctx.moveTo(p.x - dx * len * 0.4, p.y - dy * len * 0.4);
           ctx.lineTo(headX, headY);
           ctx.stroke();
+
+          // Filled core dot so impacts read as a solid starburst at
+          // thumbnail scale, not wire-thin scratches (Neon rev4 fix).
+          ctx.fillStyle = p.coreColor;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, Math.max(1.2, p.width * 0.95), 0, TWO_PI);
+          ctx.fill();
         }
       } else if (p.kind === 'glint') {
         const arm = p.size * (0.7 + 0.5 * (1 - p.alpha));

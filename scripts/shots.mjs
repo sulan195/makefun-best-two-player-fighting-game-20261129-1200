@@ -5,11 +5,13 @@ import { chromium } from 'playwright-core';
 import { spawn } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 
+// Rev4 dossier: the cover keeps the BRAM/VESK rivalry at the finisher
+// impact frame; the other three shots showcase the new fighters.
 const SHOTS = [
-  ['cover', '1-cover.jpg'],
-  ['burst', '2-burst.jpg'],
-  ['block', '3-block.jpg'],
-  ['ko', '4-ko.jpg'],
+  ['cover', '1-cover.jpg', ''],
+  ['burst', '2-burst.jpg', '&pair=SABLE,JUNO'],
+  ['block', '3-block.jpg', '&pair=SABLE,JUNO'],
+  ['ko', '4-ko.jpg', '&pair=SABLE,BRAM'],
 ];
 
 const server = spawn('node', ['serve.ts'], { stdio: 'ignore' });
@@ -25,8 +27,8 @@ try {
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
-  for (const [name, file] of SHOTS) {
-    await page.goto(`http://localhost:8080/?shot=${name}&seed=1`, { waitUntil: 'load' });
+  for (const [name, file, extra] of SHOTS) {
+    await page.goto(`http://localhost:8080/?shot=${name}&seed=1${extra}`, { waitUntil: 'load' });
     await page.waitForFunction(() => window.__shotReady === true, null, { timeout: 30000 });
     await sleep(400);
     await page.screenshot({ path: `screenshots/${file}`, type: 'jpeg', quality: 82 });

@@ -1,4 +1,4 @@
-import { STAGE, COLORS } from './config.js';
+import { STAGE, COLORS, FIGHTERS } from './config.js';
 
 const FONT_STACK = 'system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
 
@@ -16,6 +16,22 @@ const DEFAULT_VESK = {
   colors: { body: '#0f4c5c', trim: '#5eead4', glow: '#2dd4ff', skin: '#e8c9a0' },
   width: 70,
   height: 178
+};
+
+const DEFAULT_SABLE = {
+  name: 'SABLE',
+  title: 'Harbour Chainwright',
+  colors: { body: '#37503f', trim: '#e8b34a', glow: '#ffd23e', skin: '#c98d64' },
+  width: 84,
+  height: 126
+};
+
+const DEFAULT_JUNO = {
+  name: 'JUNO',
+  title: 'Twin-Flash Dancer',
+  colors: { body: '#5b2144', trim: '#f0abfc', glow: '#e879f9', skin: '#eec39f' },
+  width: 46,
+  height: 124
 };
 
 const MENU_ITEMS = ['2 PLAYERS', 'VS CPU', 'HOW TO PLAY'];
@@ -232,7 +248,7 @@ function drawSkyAndDistantSilhouettes(ctx, time) {
   ctx.closePath();
   ctx.fill();
 
-  const slitGlow = 0.55 + 0.35 * Math.sin(time * 5.2);
+  const slitGlow = 0.24 + 0.15 * Math.sin(time * 5.2);
   ctx.fillStyle = hexToRgba(COLORS.forge, slitGlow);
   for (let i = 0; i < 5; i++) {
     ctx.fillRect(602 + i * 18, 322, 6, 22);
@@ -740,6 +756,35 @@ function drawStage(ctx, time) {
   // Panel fix 29 Nov 2026: right tower sits slightly off-mirror so the stage
   // does not read as a mirrored pair (left flames also burn taller/darker).
   drawSingleFurnaceTower(ctx, STAGE.width - 163, 1, time);
+  // Rev4 asymmetry (both panels still read the stage as a mirror pair):
+  // the left furnace burns low under a soot shade, and a loading chain
+  // with a hanging cauldron exists on the right side only.
+  ctx.fillStyle = 'rgba(8, 5, 10, 0.22)';
+  roundRectPath(ctx, 92, 118, 170, 336, 10);
+  ctx.fill();
+  drawChainSpan(ctx, 918, 34, 1188, 34, 30, 15, time, 0.7);
+  const cauldronSway = Math.sin(time * 0.9 + 0.7) * 4;
+  ctx.strokeStyle = '#3d3037';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(1053, 58);
+  ctx.lineTo(1053 + cauldronSway, 86);
+  ctx.stroke();
+  ctx.fillStyle = '#171019';
+  ctx.strokeStyle = '#4a3a42';
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.ellipse(1053 + cauldronSway, 108, 31, 24, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#0c0810';
+  ctx.beginPath();
+  ctx.ellipse(1053 + cauldronSway, 88, 27, 7, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = hexToRgba(COLORS.lava, 0.5 + 0.18 * Math.sin(time * 2.3));
+  ctx.beginPath();
+  ctx.ellipse(1053 + cauldronSway, 88, 21, 4.6, 0, 0, Math.PI * 2);
+  ctx.fill();
   drawLavaAtBottom(ctx, time);
   drawBridgePlatform(ctx, time);
 }
@@ -766,14 +811,23 @@ function drawTaperedLimb(ctx, x1, y1, x2, y2, w1, w2, fill, outline = '#140d12')
   ctx.stroke();
 }
 
-function computeFighterPose(f, isVesk, time) {
+const RIG_BASE = {
+  bram: { hipY: -92, torsoLen: 58, frontHand: [24, -112], backHand: [-4, -98], weaponAngle: -0.68 },
+  vesk: { hipY: -88, torsoLen: 54, frontHand: [30, -114], backHand: [-16, -118], weaponAngle: -0.18 },
+  sable: { hipY: -84, torsoLen: 50, frontHand: [30, -104], backHand: [-10, -96], weaponAngle: -0.5 },
+  juno: { hipY: -76, torsoLen: 48, frontHand: [26, -100], backHand: [-14, -104], weaponAngle: -0.3 }
+};
+
+function computeFighterPose(f, rig, time) {
+  const isVesk = rig === 'vesk';
   const sf = f.stateFrame || 0;
   const state = f.state || 'idle';
   const move = f.move || 'light';
   const phase = f.movePhase || 'active';
 
-  const baseHipY = isVesk ? -88 : -92;
-  const torsoLen = isVesk ? 54 : 58;
+  const base = RIG_BASE[rig] || RIG_BASE.bram;
+  const baseHipY = base.hipY;
+  const torsoLen = base.torsoLen;
 
   const pose = {
     hipX: 0,
@@ -785,11 +839,11 @@ function computeFighterPose(f, isVesk, time) {
     frontFootX: 24,
     frontFootY: 0,
     kneeLift: 0,
-    frontHandX: isVesk ? 30 : 24,
-    frontHandY: isVesk ? -114 : -112,
-    backHandX: isVesk ? -16 : -4,
-    backHandY: isVesk ? -118 : -98,
-    weaponAngle: isVesk ? -0.18 : -0.68,
+    frontHandX: base.frontHand[0],
+    frontHandY: base.frontHand[1],
+    backHandX: base.backHand[0],
+    backHandY: base.backHand[1],
+    weaponAngle: base.weaponAngle,
     offWeaponAngle: 2.55,
     offHandX: -20,
     offHandY: -122,
@@ -1045,6 +1099,32 @@ function computeFighterPose(f, isVesk, time) {
         pose.backHandY = lerp(-52, -72, pRamp);
         pose.weaponAngle = lerp(0.16, -0.25, pRamp);
       }
+    } else if (move === 'throw') {
+      if (phase === 'startup') {
+        pose.torsoLean = 0.12;
+        pose.frontHandX = lerp(24, 34, pRamp);
+        pose.frontHandY = -104;
+        pose.backHandX = lerp(-4, 16, pRamp);
+        pose.backHandY = -100;
+        pose.weaponAngle = 0.55;
+      } else if (phase === 'active') {
+        pose.hipX = 12;
+        pose.torsoLean = 0.32;
+        pose.frontFootX = 38;
+        pose.frontHandX = 50;
+        pose.frontHandY = -100;
+        pose.backHandX = 36;
+        pose.backHandY = -96;
+        pose.weaponAngle = 0.85;
+      } else {
+        pose.hipX = lerp(12, 0, pRamp);
+        pose.torsoLean = lerp(0.32, 0.06, pRamp);
+        pose.frontHandX = lerp(50, 26, pRamp);
+        pose.frontHandY = -106;
+        pose.backHandX = lerp(36, -4, pRamp);
+        pose.backHandY = -100;
+        pose.weaponAngle = lerp(0.85, isVesk ? -0.18 : -0.58, pRamp);
+      }
     } else {
       if (phase === 'startup') {
         pose.hipX = -10;
@@ -1108,7 +1188,154 @@ function computeFighterPose(f, isVesk, time) {
     }
   }
 
+  if (rig === 'sable' || rig === 'juno') {
+    applyRigPose(pose, f, rig);
+  }
   return pose;
+}
+
+// Per-rig pose overrides for the two new fighters. The shared pose solver
+// gives them BRAM-flavoured body mechanics; this pass re-poses hands,
+// weapon angles and swing arcs so each rig attacks with its own weapon.
+function applyRigPose(pose, f, rig) {
+  const state = f.state || 'idle';
+  const move = f.move || 'light';
+  const phase = f.movePhase || 'active';
+  const sf = f.stateFrame || 0;
+  const pRamp = 1 - Math.exp(-sf * 0.34);
+
+  if (rig === 'sable') {
+    if (state === 'block' || state === 'blockstun') {
+      pose.frontHandX = 30; pose.frontHandY = -116;
+      pose.backHandX = 18; pose.backHandY = -88;
+      pose.weaponAngle = -1.3;
+    } else if (state === 'hitstun') {
+      pose.frontHandX = 2; pose.frontHandY = -124;
+      pose.weaponAngle = -1.95;
+    } else if (state === 'win') {
+      pose.frontHandX = 14; pose.frontHandY = -158;
+      pose.backHandX = -34; pose.backHandY = -104;
+      pose.weaponAngle = -1.52;
+    } else if (state === 'jump') {
+      pose.weaponAngle = -0.7;
+    } else if (state === 'crouch') {
+      pose.weaponAngle = -0.1;
+    } else if (state === 'attack') {
+      if (move === 'light') {
+        if (phase === 'startup') {
+          pose.frontHandX = lerp(28, 8, pRamp); pose.frontHandY = -106;
+          pose.weaponAngle = lerp(-0.5, -0.15, pRamp);
+        } else if (phase === 'active') {
+          pose.hipX = 10; pose.torsoLean = 0.26;
+          pose.frontHandX = 54; pose.frontHandY = -102; pose.weaponAngle = 0.08;
+          pose.swingArc = { type: 'thrust', x: 118, y: -102, len: 82, special: false };
+        } else {
+          pose.frontHandX = lerp(54, 30, pRamp);
+          pose.weaponAngle = lerp(0.08, -0.5, pRamp);
+        }
+      } else if (move === 'heavy') {
+        if (phase === 'startup') {
+          pose.frontHandX = lerp(28, -12, pRamp);
+          pose.frontHandY = lerp(-104, -156, pRamp);
+          pose.weaponAngle = lerp(-0.6, -2.25, pRamp);
+        } else if (phase === 'active') {
+          pose.hipX = 14; pose.torsoLean = 0.36;
+          pose.frontHandX = 44; pose.frontHandY = -82; pose.weaponAngle = 0.44;
+          pose.swingArc = { type: 'arc', cx: 10, cy: -108, radius: 120, startAngle: -2.3, endAngle: 0.52, width: 30, special: false };
+        } else {
+          pose.frontHandX = lerp(44, 28, pRamp);
+          pose.frontHandY = lerp(-82, -104, pRamp);
+          pose.weaponAngle = lerp(0.44, -0.5, pRamp);
+        }
+      } else if (move === 'sweep') {
+        if (phase === 'active') {
+          pose.frontHandX = 46; pose.frontHandY = -42; pose.weaponAngle = 0.32;
+          pose.swingArc = { type: 'sweep', cx: 16, cy: -24, rx: 128, ry: 22, special: false };
+        }
+      } else if (move === 'special') {
+        if (phase === 'startup') {
+          pose.frontHandX = -14; pose.frontHandY = -148; pose.weaponAngle = -2.42;
+        } else if (phase === 'active') {
+          pose.hipX = 20; pose.torsoLean = 0.4;
+          pose.frontHandX = 52; pose.frontHandY = -88; pose.weaponAngle = 0.3;
+          pose.swingArc = { type: 'arc', cx: 14, cy: -110, radius: 136, startAngle: -2.52, endAngle: 0.56, width: 42, special: true };
+        } else {
+          pose.frontHandX = lerp(52, 28, pRamp);
+          pose.weaponAngle = lerp(0.3, -0.5, pRamp);
+        }
+      } else if (move === 'throw') {
+        if (phase === 'active') {
+          pose.frontHandX = 48; pose.frontHandY = -96;
+          pose.backHandX = 34; pose.backHandY = -92;
+          pose.weaponAngle = 0.95;
+        }
+      }
+    }
+    return;
+  }
+
+  // juno
+  if (state === 'block' || state === 'blockstun') {
+    pose.frontHandX = 24; pose.frontHandY = -114;
+    pose.offHandX = 16; pose.offHandY = -100;
+    pose.weaponAngle = -0.92; pose.offWeaponAngle = -1.95;
+  } else if (state === 'hitstun') {
+    pose.weaponAngle = -1.85; pose.offWeaponAngle = 2.1;
+  } else if (state === 'win') {
+    pose.frontHandX = 12; pose.frontHandY = -156;
+    pose.offHandX = -22; pose.offHandY = -118;
+    pose.weaponAngle = -1.42; pose.offWeaponAngle = 2.5;
+  } else if (state === 'jump') {
+    pose.weaponAngle = -0.5;
+  } else if (state === 'attack') {
+    if (move === 'light') {
+      if (phase === 'startup') {
+        pose.frontHandX = lerp(24, 10, pRamp); pose.frontHandY = -104; pose.weaponAngle = -0.1;
+      } else if (phase === 'active') {
+        pose.hipX = 8; pose.torsoLean = 0.22;
+        pose.frontHandX = 50; pose.frontHandY = -102; pose.weaponAngle = 0.06;
+        pose.swingArc = { type: 'thrust', x: 94, y: -102, len: 60, special: false };
+      } else {
+        pose.frontHandX = lerp(50, 26, pRamp);
+        pose.weaponAngle = lerp(0.06, -0.3, pRamp);
+      }
+    } else if (move === 'heavy') {
+      if (phase === 'startup') {
+        pose.frontHandX = lerp(24, -6, pRamp);
+        pose.frontHandY = lerp(-102, -150, pRamp);
+        pose.weaponAngle = lerp(-0.5, -2.1, pRamp);
+      } else if (phase === 'active') {
+        pose.hipX = 12; pose.torsoLean = 0.34;
+        pose.frontHandX = 44; pose.frontHandY = -94; pose.weaponAngle = 0.52;
+        pose.offHandX = 30; pose.offHandY = -92; pose.offWeaponAngle = 0.5;
+        pose.swingArc = { type: 'arc', cx: 10, cy: -106, radius: 96, startAngle: -2.1, endAngle: 0.62, width: 20, special: false };
+      } else {
+        pose.frontHandX = lerp(44, 26, pRamp);
+        pose.weaponAngle = lerp(0.52, -0.3, pRamp);
+      }
+    } else if (move === 'sweep') {
+      if (phase === 'active') {
+        pose.frontHandX = 30; pose.frontHandY = -50; pose.weaponAngle = 0.4;
+        pose.swingArc = { type: 'sweep', cx: 20, cy: -22, rx: 108, ry: 20, special: false };
+      }
+    } else if (move === 'special') {
+      if (phase === 'startup') {
+        pose.frontHandX = -10; pose.frontHandY = -140; pose.weaponAngle = -2.3;
+      } else if (phase === 'active') {
+        pose.hipX = 20; pose.torsoLean = 0.4;
+        pose.frontHandX = 56; pose.frontHandY = -100; pose.weaponAngle = 0.12;
+        pose.swingArc = { type: 'specialThrust', x: 126, y: -100, len: 128, special: true };
+      } else {
+        pose.frontHandX = lerp(56, 26, pRamp);
+        pose.weaponAngle = lerp(0.12, -0.3, pRamp);
+      }
+    } else if (move === 'throw') {
+      if (phase === 'active') {
+        pose.frontHandX = 42; pose.frontHandY = -94;
+        pose.backHandX = 26; pose.backHandY = -90;
+      }
+    }
+  }
 }
 
 function solveKnee(hipX, hipY, footX, footY, thighLen, shinLen) {
@@ -1791,11 +2018,39 @@ function drawAttackSwingTrail(ctx, swingArc, colors, forgeRatio, time) {
 
   ctx.restore();
 }
+// Filled energy guard shield (panel fix: the old 3-4px arc line did not
+// read as a block at thumbnail size). A wide translucent band with a
+// bright rim, drawn in front of the blocking fighter.
+function drawGuardShield(ctx, colors, cx, cy, r) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, -0.98, 0.98);
+  ctx.arc(cx, cy, r - 15, 0.98, -0.98, true);
+  ctx.closePath();
+  const grad = ctx.createLinearGradient(cx, cy - r, cx, cy + r);
+  grad.addColorStop(0, hexToRgba(colors.trim, 0.44));
+  grad.addColorStop(0.5, hexToRgba(colors.trim, 0.2));
+  grad.addColorStop(1, hexToRgba(colors.trim, 0.44));
+  ctx.fillStyle = grad;
+  ctx.fill();
+  ctx.strokeStyle = hexToRgba('#fff3e0', 0.88);
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, -0.98, 0.98);
+  ctx.stroke();
+  ctx.strokeStyle = hexToRgba(colors.trim, 0.65);
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(cx, cy, r - 7.5, -0.9, 0.9);
+  ctx.stroke();
+  ctx.restore();
+}
+
 function drawBramCharacter(ctx, f, pose, colors, forgeRatio, forgeFull, time) {
   if (pose.koProgress > 0) {
     ctx.save();
     ctx.translate(0, -14);
-    drawBramHammer(ctx, -46, 2, -2.96, colors, forgeRatio, forgeFull, time);
+    drawBramHammer(ctx, -46, -14, -2.96, colors, forgeRatio, forgeFull, time);
     drawTaperedLimb(ctx, -10, -6, 56, 2, 24, 20, '#3a221b');
     drawTaperedLimb(ctx, -4, 2, 66, 6, 24, 20, '#4a2c22');
     ctx.fillStyle = '#252833';
@@ -2303,11 +2558,7 @@ function drawBramCharacter(ctx, f, pose, colors, forgeRatio, forgeFull, time) {
   ctx.fill();
 
   if (pose.guardShield) {
-    ctx.strokeStyle = hexToRgba(colors.trim, 0.72);
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.arc(38, -110, 48, -0.85, 0.85);
-    ctx.stroke();
+    drawGuardShield(ctx, colors, 38, -110, 52);
   }
 
   drawAttackSwingTrail(ctx, pose.swingArc, colors, forgeRatio, time);
@@ -2594,15 +2845,515 @@ function drawVeskCharacter(ctx, f, pose, colors, forgeRatio, forgeFull, time) {
   ctx.fill();
 
   if (pose.guardShield) {
-    ctx.strokeStyle = hexToRgba(colors.glow, 0.78);
-    ctx.lineWidth = 3.5;
-    ctx.beginPath();
-    ctx.arc(32, -114, 44, -0.9, 0.9);
-    ctx.stroke();
+    drawGuardShield(ctx, colors, 32, -114, 50);
   }
 
   drawAttackSwingTrail(ctx, pose.swingArc, colors, forgeRatio, time);
 }
+function drawSableAnchor(ctx, handX, handY, angle, colors, forgeRatio, forgeFull, time, extended) {
+  const chainLen = extended ? 46 : 26;
+  const shaftLen = 44;
+  ctx.save();
+  ctx.translate(handX, handY);
+  ctx.rotate(angle);
+  if (forgeFull) {
+    ctx.shadowColor = colors.glow;
+    ctx.shadowBlur = 16;
+  }
+  // Chain from the fist
+  ctx.strokeStyle = '#20242e';
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(chainLen, 0);
+  ctx.stroke();
+  ctx.fillStyle = '#454e63';
+  for (let i = 0; i < 4; i++) {
+    const lx = 6 + i * (chainLen / 4);
+    ctx.beginPath();
+    ctx.arc(lx, i % 2 ? 2.5 : -2.5, 3.4, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  // Anchor shaft + stock (head scaled up ~1.4x in rev4: Neon found the
+  // original mini anchor unreadable next to BRAM's hammer).
+  const sx = chainLen;
+  ctx.fillStyle = '#2c3140';
+  ctx.strokeStyle = '#101218';
+  ctx.lineWidth = 2.4;
+  roundRectPath(ctx, sx, -6, shaftLen, 12, 4);
+  ctx.fill();
+  ctx.stroke();
+  roundRectPath(ctx, sx + 6, -16, 10, 32, 3);
+  ctx.fill();
+  ctx.stroke();
+  // Flukes
+  ctx.strokeStyle = '#2c3140';
+  ctx.lineWidth = 11;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(sx + shaftLen - 4, 0);
+  ctx.quadraticCurveTo(sx + shaftLen + 17, -6, sx + shaftLen + 14, -28);
+  ctx.moveTo(sx + shaftLen - 4, 0);
+  ctx.quadraticCurveTo(sx + shaftLen + 17, 6, sx + shaftLen + 14, 28);
+  ctx.stroke();
+  ctx.fillStyle = colors.trim;
+  ctx.beginPath();
+  ctx.arc(sx + shaftLen + 14, -28, 5.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(sx + shaftLen + 14, 28, 5.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  if (forgeRatio > 0.03) {
+    drawWeaponEmberHints(ctx, sx + shaftLen + 6, 0, colors, time);
+  }
+  ctx.restore();
+}
+
+function drawJunoDagger(ctx, x, y, angle, colors, forgeFull, reverse) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle + (reverse ? Math.PI : 0));
+  if (forgeFull) {
+    ctx.shadowColor = colors.glow;
+    ctx.shadowBlur = 12;
+  }
+  ctx.fillStyle = '#241722';
+  roundRectPath(ctx, -12, -3, 13, 6, 2);
+  ctx.fill();
+  ctx.fillStyle = colors.trim;
+  roundRectPath(ctx, 0, -6, 4, 12, 2);
+  ctx.fill();
+  const bladeGrad = ctx.createLinearGradient(4, 0, 36, 0);
+  bladeGrad.addColorStop(0, '#e8e4ee');
+  bladeGrad.addColorStop(1, colors.glow);
+  ctx.fillStyle = bladeGrad;
+  ctx.strokeStyle = '#17101c';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(4, -4.5);
+  ctx.lineTo(30, -1.2);
+  ctx.lineTo(36, 0);
+  ctx.lineTo(30, 1.2);
+  ctx.lineTo(4, 4.5);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawSableCharacter(ctx, f, pose, colors, forgeRatio, forgeFull, time) {
+  if (pose.koProgress > 0) {
+    ctx.save();
+    ctx.translate(0, -12);
+    drawSableAnchor(ctx, -58, 6, -2.9, colors, forgeRatio, forgeFull, time, false);
+    ctx.fillStyle = colors.body;
+    ctx.strokeStyle = '#10160f';
+    ctx.lineWidth = 2.5;
+    roundRectPath(ctx, -58, -24, 84, 32, 14);
+    ctx.fill();
+    ctx.stroke();
+    drawTaperedLimb(ctx, -20, 0, 52, 4, 22, 18, '#2e2a24');
+    drawTaperedLimb(ctx, -14, 4, 60, 8, 22, 18, '#3a332a');
+    ctx.fillStyle = colors.skin;
+    ctx.beginPath();
+    ctx.arc(-66, -12, 17, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#22392b';
+    ctx.beginPath();
+    ctx.arc(-66, -16, 17.5, Math.PI * 1.02, Math.PI * 1.98);
+    ctx.fill();
+    ctx.restore();
+    return;
+  }
+
+  const hipX = pose.hipX;
+  const hipY = pose.hipY;
+  const shoulderX = hipX + Math.sin(pose.torsoLean) * pose.torsoLen;
+  const shoulderY = hipY - Math.cos(pose.torsoLean) * pose.torsoLen;
+
+  const backKnee = solveKnee(hipX - 17, hipY, pose.backFootX, pose.backFootY, 38, 38);
+  const frontKnee = solveKnee(hipX + 17, hipY, pose.frontFootX, pose.frontFootY, 38, 38);
+
+  drawTaperedLimb(ctx, hipX - 17, hipY, backKnee.x, backKnee.y, 32, 25, '#2e2a24');
+  drawTaperedLimb(ctx, backKnee.x, backKnee.y, pose.backFootX, pose.backFootY - 7, 25, 21, '#23262f');
+  ctx.fillStyle = '#1d2027';
+  ctx.strokeStyle = '#0f1116';
+  ctx.lineWidth = 2.2;
+  roundRectPath(ctx, pose.backFootX - 14, pose.backFootY - 15, 36, 15, 5);
+  ctx.fill();
+  ctx.stroke();
+
+  // Back arm holding the spare chain coil
+  const backShX = shoulderX - 20;
+  const backShY = shoulderY + 6;
+  const backElbow = solveElbow(backShX, backShY, pose.backHandX, pose.backHandY, 34, 32, 1);
+  drawTaperedLimb(ctx, backShX, backShY, backElbow.x, backElbow.y, 27, 21, colors.body);
+  drawTaperedLimb(ctx, backElbow.x, backElbow.y, pose.backHandX, pose.backHandY, 22, 18, colors.skin);
+  ctx.strokeStyle = '#454e63';
+  ctx.lineWidth = 3;
+  for (let r = 0; r < 3; r++) {
+    ctx.beginPath();
+    ctx.arc(pose.backHandX - 4, pose.backHandY + 6, 5.5 + r * 3.6, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  drawTaperedLimb(ctx, hipX + 17, hipY, frontKnee.x, frontKnee.y, 34, 27, '#3a332a');
+  drawTaperedLimb(ctx, frontKnee.x, frontKnee.y, pose.frontFootX, pose.frontFootY - 7, 27, 23, '#2a2e39');
+  ctx.fillStyle = '#22252e';
+  ctx.strokeStyle = '#0f1116';
+  ctx.lineWidth = 2.2;
+  roundRectPath(ctx, pose.frontFootX - 14, pose.frontFootY - 16, 38, 16, 5);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = colors.trim;
+  ctx.fillRect(pose.frontFootX + 8, pose.frontFootY - 11, 12, 6);
+
+  // Torso: a broad harbour-worker's hull in a moss-green coat
+  ctx.save();
+  ctx.translate(hipX, hipY);
+  ctx.rotate(pose.torsoLean);
+
+  ctx.fillStyle = colors.body;
+  ctx.strokeStyle = '#10160f';
+  ctx.lineWidth = 2.6;
+  ctx.beginPath();
+  ctx.moveTo(-52, 6);
+  ctx.quadraticCurveTo(-63, -pose.torsoLen * 0.5, -50, -pose.torsoLen + 2);
+  ctx.quadraticCurveTo(0, -pose.torsoLen - 13, 50, -pose.torsoLen + 2);
+  ctx.quadraticCurveTo(63, -pose.torsoLen * 0.5, 52, 6);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Iron pauldrons (panels rev4: bare coat shoulders read as plain
+  // cartoon next to BRAM's armour).
+  ctx.fillStyle = '#3a4052';
+  ctx.strokeStyle = '#101218';
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.arc(-47, -pose.torsoLen + 9, 13.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(47, -pose.torsoLen + 9, 13.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = colors.trim;
+  ctx.beginPath();
+  ctx.arc(-47, -pose.torsoLen + 9, 2.4, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(47, -pose.torsoLen + 9, 2.4, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = hexToRgba('#ffffff', 0.07);
+  ctx.beginPath();
+  ctx.ellipse(6, -pose.torsoLen * 0.42, 34, 20, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Coat collar + brass buttons
+  ctx.fillStyle = '#22392b';
+  ctx.beginPath();
+  ctx.moveTo(-30, -pose.torsoLen + 4);
+  ctx.lineTo(30, -pose.torsoLen + 4);
+  ctx.lineTo(18, -pose.torsoLen + 16);
+  ctx.lineTo(-18, -pose.torsoLen + 16);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = colors.trim;
+  for (let b = 0; b < 3; b++) {
+    ctx.beginPath();
+    ctx.arc(0, -pose.torsoLen + 24 + b * 11, 3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Rope belt with a sailor's knot
+  ctx.strokeStyle = '#8a6d1f';
+  ctx.lineWidth = 7;
+  ctx.beginPath();
+  ctx.moveTo(-50, 1);
+  ctx.lineTo(50, 1);
+  ctx.stroke();
+  ctx.fillStyle = '#8a6d1f';
+  ctx.beginPath();
+  ctx.arc(14, 3, 6, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Head: round, bandana, big beard, gold earring
+  ctx.save();
+  ctx.translate(2, -pose.torsoLen - 6);
+  ctx.rotate(pose.headTilt);
+  ctx.fillStyle = '#241a12';
+  ctx.strokeStyle = '#120c07';
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.moveTo(-15, -2);
+  ctx.quadraticCurveTo(-18, 16, -6, 21);
+  ctx.quadraticCurveTo(2, 25, 10, 21);
+  ctx.quadraticCurveTo(19, 15, 15, -2);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = colors.skin;
+  ctx.beginPath();
+  ctx.arc(1, -8, 20, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  const tailSway = Math.sin(time * 3.4) * 3;
+  ctx.fillStyle = '#22392b';
+  ctx.beginPath();
+  ctx.arc(1, -11, 20.5, Math.PI * 1.03, Math.PI * 1.97);
+  ctx.quadraticCurveTo(-16, -22, -19, -12);
+  ctx.closePath();
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(-18, -14);
+  ctx.lineTo(-27 - tailSway, 2);
+  ctx.lineTo(-19, 3);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = colors.trim;
+  ctx.beginPath();
+  ctx.arc(-15, 3, 3.2, 0, Math.PI * 2);
+  ctx.fill();
+  // Stern harbour-master face (panels rev4): angled brow, flat mouth,
+  // iron brow band — the cartoon smile is gone.
+  ctx.fillStyle = '#17110c';
+  ctx.beginPath();
+  ctx.arc(10, -9, 2.4, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#17110c';
+  ctx.lineWidth = 3.4;
+  ctx.beginPath();
+  ctx.moveTo(1, -15);
+  ctx.lineTo(16, -11.5);
+  ctx.stroke();
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.moveTo(6, -2);
+  ctx.lineTo(14, -2);
+  ctx.stroke();
+  ctx.strokeStyle = '#3a4052';
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.arc(1, -8, 18.6, Math.PI * 1.14, Math.PI * 1.86);
+  ctx.stroke();
+  ctx.restore();
+
+  ctx.restore();
+
+  // Front arm: rolled sleeve, thick forearm, wrapped fist on the chain
+  const frontShX = shoulderX + 20;
+  const frontShY = shoulderY + 4;
+  const frontElbow = solveElbow(frontShX, frontShY, pose.frontHandX, pose.frontHandY, 34, 32, 1);
+  drawTaperedLimb(ctx, frontShX, frontShY, frontElbow.x, frontElbow.y, 28, 22, colors.body);
+  drawTaperedLimb(ctx, frontElbow.x, frontElbow.y, pose.frontHandX, pose.frontHandY, 23, 19, colors.skin);
+  ctx.fillStyle = colors.skin;
+  ctx.strokeStyle = '#140c07';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(pose.frontHandX, pose.frontHandY, 9, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.strokeStyle = colors.trim;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(pose.frontHandX, pose.frontHandY, 9, -0.6, 1.4);
+  ctx.stroke();
+
+  drawSableAnchor(
+    ctx,
+    pose.frontHandX,
+    pose.frontHandY,
+    pose.weaponAngle,
+    colors,
+    forgeRatio,
+    forgeFull,
+    time,
+    f.state === 'attack' && pose.swingArc !== null
+  );
+
+  if (pose.guardShield) {
+    drawGuardShield(ctx, colors, 40, -94, 58);
+  }
+
+  drawAttackSwingTrail(ctx, pose.swingArc, colors, forgeRatio, time);
+}
+
+function drawJunoCharacter(ctx, f, pose, colors, forgeRatio, forgeFull, time) {
+  if (pose.koProgress > 0) {
+    ctx.save();
+    ctx.translate(0, -10);
+    drawJunoDagger(ctx, -52, 4, -2.7, colors, forgeFull, false);
+    drawJunoDagger(ctx, 58, 6, 2.9, colors, forgeFull, true);
+    drawTaperedLimb(ctx, -12, -4, 50, 2, 15, 12, '#2c1626');
+    drawTaperedLimb(ctx, -6, 2, 58, 6, 15, 12, '#3a1c31');
+    ctx.fillStyle = colors.body;
+    ctx.strokeStyle = '#170a12';
+    ctx.lineWidth = 2.4;
+    roundRectPath(ctx, -52, -20, 62, 26, 10);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = colors.skin;
+    ctx.beginPath();
+    ctx.arc(-60, -10, 14, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+    return;
+  }
+
+  const hipX = pose.hipX;
+  const hipY = pose.hipY;
+  const shoulderX = hipX + Math.sin(pose.torsoLean) * pose.torsoLen;
+  const shoulderY = hipY - Math.cos(pose.torsoLen) * pose.torsoLen;
+
+  const backKnee = solveKnee(hipX - 9, hipY, pose.backFootX, pose.backFootY, 40, 42);
+  const frontKnee = solveKnee(hipX + 9, hipY, pose.frontFootX, pose.frontFootY, 40, 42);
+
+  drawTaperedLimb(ctx, hipX - 9, hipY, backKnee.x, backKnee.y, 17, 13, '#2c1626');
+  drawTaperedLimb(ctx, backKnee.x, backKnee.y, pose.backFootX, pose.backFootY - 6, 13, 10, '#3a1c31');
+  ctx.fillStyle = '#241722';
+  ctx.strokeStyle = '#12060d';
+  ctx.lineWidth = 1.8;
+  roundRectPath(ctx, pose.backFootX - 10, pose.backFootY - 13, 27, 12, 4);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = colors.trim;
+  ctx.fillRect(pose.backFootX - 10, pose.backFootY - 13, 27, 3.2);
+
+  // Back arm -> off-hand dagger (reverse grip)
+  const backShX = shoulderX - 13;
+  const backShY = shoulderY + 4;
+  const backElbow = solveElbow(backShX, backShY, pose.offHandX, pose.offHandY, 28, 26, -1);
+  drawTaperedLimb(ctx, backShX, backShY, backElbow.x, backElbow.y, 12, 9, colors.body);
+  drawTaperedLimb(ctx, backElbow.x, backElbow.y, pose.offHandX, pose.offHandY, 10, 8, colors.skin);
+
+  drawTaperedLimb(ctx, hipX + 9, hipY, frontKnee.x, frontKnee.y, 18, 14, '#3a1c31');
+  drawTaperedLimb(ctx, frontKnee.x, frontKnee.y, pose.frontFootX, pose.frontFootY - 6, 14, 11, '#2c1626');
+  ctx.fillStyle = '#241722';
+  ctx.strokeStyle = '#12060d';
+  ctx.lineWidth = 1.8;
+  roundRectPath(ctx, pose.frontFootX - 10, pose.frontFootY - 13, 28, 12, 4);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = colors.trim;
+  ctx.fillRect(pose.frontFootX - 10, pose.frontFootY - 13, 28, 3.2);
+
+  // Scarf flowing behind the torso
+  const scarfSway = Math.sin(time * 5.5) * 5;
+  ctx.fillStyle = hexToRgba(colors.glow, 0.45);
+  ctx.beginPath();
+  ctx.moveTo(shoulderX - 8, shoulderY + 2);
+  ctx.quadraticCurveTo(shoulderX - 30, shoulderY + 10 + scarfSway, shoulderX - 44 - scarfSway, shoulderY + 26 + scarfSway);
+  ctx.quadraticCurveTo(shoulderX - 26, shoulderY + 16, shoulderX - 6, shoulderY + 14);
+  ctx.closePath();
+  ctx.fill();
+
+  // Torso: slim wrap top with a diagonal sash
+  ctx.save();
+  ctx.translate(hipX, hipY);
+  ctx.rotate(pose.torsoLean);
+  ctx.fillStyle = colors.body;
+  ctx.strokeStyle = '#170a12';
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.moveTo(-27, 5);
+  ctx.quadraticCurveTo(-33, -pose.torsoLen * 0.5, -26, -pose.torsoLen + 3);
+  ctx.quadraticCurveTo(0, -pose.torsoLen - 9, 26, -pose.torsoLen + 3);
+  ctx.quadraticCurveTo(33, -pose.torsoLen * 0.5, 27, 5);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(-27, 5);
+  ctx.quadraticCurveTo(-33, -pose.torsoLen * 0.5, -26, -pose.torsoLen + 3);
+  ctx.quadraticCurveTo(0, -pose.torsoLen - 9, 26, -pose.torsoLen + 3);
+  ctx.quadraticCurveTo(33, -pose.torsoLen * 0.5, 27, 5);
+  ctx.closePath();
+  ctx.clip();
+  ctx.strokeStyle = colors.trim;
+  ctx.lineWidth = 9;
+  ctx.beginPath();
+  ctx.moveTo(-24, -pose.torsoLen + 8);
+  ctx.lineTo(22, 6);
+  ctx.stroke();
+  ctx.restore();
+  ctx.fillStyle = '#241722';
+  ctx.fillRect(-28, -3, 56, 8);
+  ctx.fillStyle = colors.trim;
+  ctx.fillRect(-4, -4.5, 11, 11);
+
+  // Head: sharp face, headband, high ponytail
+  ctx.save();
+  ctx.translate(2, -pose.torsoLen - 5);
+  ctx.rotate(pose.headTilt);
+  const ponySway = Math.sin(time * 6) * 4;
+  drawTaperedLimb(ctx, -5, -20, -17 - ponySway, 8 + ponySway * 0.4, 10, 4.5, '#2a1220');
+  ctx.fillStyle = colors.skin;
+  ctx.strokeStyle = '#170a12';
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.arc(1, -6, 16.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#2a1220';
+  ctx.beginPath();
+  ctx.arc(1, -9, 16.8, Math.PI * 1.04, Math.PI * 1.96);
+  ctx.quadraticCurveTo(-10, -19, -13, -11);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = colors.trim;
+  ctx.lineWidth = 4.4;
+  ctx.beginPath();
+  ctx.arc(1, -8, 15.6, Math.PI * 1.18, Math.PI * 1.62);
+  ctx.stroke();
+  // Visor slit in VESK's style (panels rev4: the single dot eye read
+  // as a geometric-primitive face).
+  ctx.fillStyle = '#1c0f18';
+  ctx.beginPath();
+  ctx.moveTo(-9, -11);
+  ctx.lineTo(15, -12.5);
+  ctx.lineTo(16, -5);
+  ctx.lineTo(-8, -3.5);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = colors.glow;
+  ctx.fillRect(2, -8.6, 11, 2.2);
+  ctx.strokeStyle = '#170a12';
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.moveTo(6, 3);
+  ctx.lineTo(12, 3);
+  ctx.stroke();
+  ctx.restore();
+
+  ctx.restore();
+
+  // Front arm + lead dagger
+  const frontShX = shoulderX + 13;
+  const frontShY = shoulderY + 4;
+  const frontElbow = solveElbow(frontShX, frontShY, pose.frontHandX, pose.frontHandY, 30, 28, 1);
+  drawTaperedLimb(ctx, frontShX, frontShY, frontElbow.x, frontElbow.y, 13, 10, colors.body);
+  drawTaperedLimb(ctx, frontElbow.x, frontElbow.y, pose.frontHandX, pose.frontHandY, 10, 8, colors.skin);
+  ctx.fillStyle = colors.skin;
+  ctx.beginPath();
+  ctx.arc(pose.frontHandX, pose.frontHandY, 6.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  drawJunoDagger(ctx, pose.offHandX, pose.offHandY, pose.offWeaponAngle, colors, forgeFull, true);
+  drawJunoDagger(ctx, pose.frontHandX, pose.frontHandY, pose.weaponAngle, colors, forgeFull, false);
+
+  if (pose.guardShield) {
+    drawGuardShield(ctx, colors, 32, -100, 46);
+  }
+
+  drawAttackSwingTrail(ctx, pose.swingArc, colors, forgeRatio, time);
+}
+
 export function drawGame(ctx, game = {}) {
   if (!ctx) return;
 
@@ -2700,8 +3451,23 @@ export function drawFighter(ctx, f, time = 0) {
   // spears) in BRAM's colors. That was the "BRAM holds spears" bug in every
   // screenshot. VESK's own config width is 52, so the heuristic was never
   // needed: name 'VESK' is authoritative.
-  const isVesk = def.name === 'VESK';
-  const fallback = isVesk ? DEFAULT_VESK : DEFAULT_BRAM;
+  const rig =
+    def.name === 'VESK'
+      ? 'vesk'
+      : def.name === 'SABLE'
+        ? 'sable'
+        : def.name === 'JUNO'
+          ? 'juno'
+          : 'bram';
+  const isVesk = rig === 'vesk';
+  const fallback =
+    rig === 'vesk'
+      ? DEFAULT_VESK
+      : rig === 'sable'
+        ? DEFAULT_SABLE
+        : rig === 'juno'
+          ? DEFAULT_JUNO
+          : DEFAULT_BRAM;
   const colors = {
     body: def.colors?.body || fallback.colors.body,
     trim: def.colors?.trim || fallback.colors.trim,
@@ -2718,7 +3484,18 @@ export function drawFighter(ctx, f, time = 0) {
 
   const heightAboveFloor = Math.max(0, STAGE.floorY - y);
   const shadowScale = clamp(1 - heightAboveFloor / 260, 0.35, 1);
-  const shadowRx = (f.state === 'ko' ? 68 : (isVesk ? 38 : 50)) * shadowScale * VISUAL_SCALE;
+  const shadowRx =
+    (f.state === 'ko'
+      ? 68
+      : rig === 'vesk'
+        ? 38
+        : rig === 'sable'
+          ? 60
+          : rig === 'juno'
+            ? 32
+            : 50) *
+    shadowScale *
+    VISUAL_SCALE;
   ctx.save();
   ctx.fillStyle = `rgba(10, 5, 8, ${0.46 * shadowScale})`;
   ctx.beginPath();
@@ -2741,17 +3518,50 @@ export function drawFighter(ctx, f, time = 0) {
     ctx.fill();
   }
 
-  const pose = computeFighterPose(f, isVesk, time);
-  if (isVesk) {
+  const pose = computeFighterPose(f, rig, time);
+  if (rig === 'vesk') {
     drawVeskCharacter(ctx, f, pose, colors, forgeRatio, forgeFull, time);
+  } else if (rig === 'sable') {
+    drawSableCharacter(ctx, f, pose, colors, forgeRatio, forgeFull, time);
+  } else if (rig === 'juno') {
+    drawJunoCharacter(ctx, f, pose, colors, forgeRatio, forgeFull, time);
   } else {
     drawBramCharacter(ctx, f, pose, colors, forgeRatio, forgeFull, time);
+  }
+
+  // GUARD! callout while a hit is being blocked (panel fix: blocking was
+  // unreadable). blockstunFlash is set by Fighter.takeHit; staged shots
+  // set the blockstun field directly.
+  if (
+    f.state !== 'ko' &&
+    (f.state === 'blockstun' || (f.blockstunFlash || 0) > 0 || (f.blockstun || 0) > 0)
+  ) {
+    ctx.save();
+    if (facing === -1) ctx.scale(-1, 1);
+    setBoldFont(ctx, 15);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = '#09060e';
+    ctx.lineWidth = 4;
+    ctx.strokeText('GUARD!', 8, -198);
+    ctx.fillStyle = '#fff3e0';
+    ctx.fillText('GUARD!', 8, -198);
+    ctx.restore();
   }
 
   if (f.state === 'hitstun' && (f.stateFrame || 0) < 4 && (f.stateFrame || 0) % 2 === 0) {
     ctx.fillStyle = 'rgba(255, 243, 224, 0.28)';
     ctx.beginPath();
-    ctx.ellipse(pose.hipX, pose.hipY - 26, isVesk ? 38 : 50, 82, 0, 0, Math.PI * 2);
+    ctx.ellipse(
+      pose.hipX,
+      pose.hipY - 26,
+      rig === 'vesk' ? 38 : rig === 'sable' ? 56 : rig === 'juno' ? 32 : 50,
+      82,
+      0,
+      0,
+      Math.PI * 2
+    );
     ctx.fill();
   }
 
@@ -2908,6 +3718,37 @@ function drawFighterHudSide(ctx, fighter, isLeft, animTime) {
     ctx.fillText(`FORGE ${Math.floor(forgeVal)}%`, labelX, forgeY + forgeH + 5);
   }
 
+  // Guard meter: a slim bar under the Forge meter. Blocking drains it;
+  // empty means the next blocked hit causes a GUARD BREAK.
+  if (typeof fighter?.guard === 'number') {
+    const guardRatio = clamp(fighter.guard / 100, 0, 1);
+    const guardW = 200;
+    const guardH = 10;
+    const guardY = forgeY + forgeH + 30;
+    const guardX = isLeft ? barX : barX + barW - guardW;
+    ctx.fillStyle = COLORS.hudBg;
+    roundRectPath(ctx, guardX - 2, guardY - 2, guardW + 4, guardH + 4, 3);
+    ctx.fill();
+    if (guardRatio > 0.005) {
+      const gw = guardW * guardRatio;
+      const gx = isLeft ? guardX : guardX + guardW - gw;
+      ctx.save();
+      if (guardRatio < 0.3) {
+        ctx.shadowColor = '#ef4444';
+        ctx.shadowBlur = 9;
+      }
+      ctx.fillStyle = guardRatio < 0.3 ? '#ef4444' : '#8fb8c9';
+      roundRectPath(ctx, gx, guardY, gw, guardH, 2);
+      ctx.fill();
+      ctx.restore();
+    }
+    ctx.textAlign = isLeft ? 'left' : 'right';
+    ctx.textBaseline = 'top';
+    setBoldFont(ctx, 9);
+    ctx.fillStyle = COLORS.muted;
+    ctx.fillText('GUARD', isLeft ? guardX + 1 : guardX + guardW - 1, guardY + guardH + 3);
+  }
+
   const roundsWon = fighter?.roundsWon || 0;
   for (let r = 0; r < 2; r++) {
     const pipX = isLeft
@@ -2990,9 +3831,9 @@ function drawCenterTimer(ctx, match, animTime) {
   ctx.restore();
 }
 
-function drawSplashBanner(ctx, headline, subline, accentColor, fontSize = 76, alpha = 1, scale = 1) {
+function drawSplashBanner(ctx, headline, subline, accentColor, fontSize = 76, alpha = 1, scale = 1, cyRatio = 0.43) {
   const cx = STAGE.width * 0.5;
-  const cy = STAGE.height * 0.43;
+  const cy = STAGE.height * cyRatio;
 
   ctx.save();
   ctx.globalAlpha = clamp(alpha, 0, 1);
@@ -3055,9 +3896,49 @@ export function drawHUD(ctx, match, time) {
   const p1 = match.fighters?.[0];
   const p2 = match.fighters?.[1];
 
+  // Soft dark gradient behind the top HUD strip (Neon rev4 fix: a
+  // background chain end grazed P2's title text).
+  const topGrad = ctx.createLinearGradient(0, 0, 0, 100);
+  topGrad.addColorStop(0, 'rgba(8, 6, 12, 0.5)');
+  topGrad.addColorStop(1, 'rgba(8, 6, 12, 0)');
+  ctx.fillStyle = topGrad;
+  ctx.fillRect(0, 0, STAGE.width, 100);
+
   drawFighterHudSide(ctx, p1, true, animTime);
   drawFighterHudSide(ctx, p2, false, animTime);
   drawCenterTimer(ctx, match, animTime);
+
+  // Combo counter + finisher name, fed by Match.comboInfo.
+  if (Array.isArray(match.comboInfo)) {
+    for (let i = 0; i < 2; i++) {
+      const info = match.comboInfo[i];
+      if (!info || info.frames <= 0 || info.count < 2) continue;
+      const isLeft = i === 0;
+      ctx.save();
+      ctx.globalAlpha = clamp(info.frames / 18, 0, 1);
+      ctx.translate(isLeft ? 58 : STAGE.width - 58, 198);
+      const pop = info.frames > 67 ? Math.min(1.8, 1 + (info.frames - 67) * 0.03) : 1;
+      ctx.scale(pop, pop);
+      ctx.textAlign = isLeft ? 'left' : 'right';
+      ctx.textBaseline = 'middle';
+      ctx.lineJoin = 'round';
+      setBoldFont(ctx, 30);
+      ctx.strokeStyle = '#09060e';
+      ctx.lineWidth = 6;
+      const hitText = `${info.count} HITS`;
+      ctx.strokeText(hitText, 0, 0);
+      ctx.fillStyle = COLORS.gold;
+      ctx.fillText(hitText, 0, 0);
+      if (info.finisherName) {
+        setBoldFont(ctx, 19);
+        ctx.lineWidth = 5;
+        ctx.strokeText(`${info.finisherName}!`, 0, 31);
+        ctx.fillStyle = COLORS.lavaBright;
+        ctx.fillText(`${info.finisherName}!`, 0, 31);
+      }
+      ctx.restore();
+    }
+  }
 
   const phase = match.phase;
   const pf = match.phaseFrame || 0;
@@ -3085,7 +3966,9 @@ export function drawHUD(ctx, match, time) {
       ? 'ROUND DRAW'
       : `${winnerName} WINS THE ROUND`;
     const accent = winnerName === 'VESK' ? COLORS.hpP2 : COLORS.gold;
-    drawSplashBanner(ctx, bannerText, null, accent, 66, 1, clamp(pf / 8, 0.88, 1));
+    // Winner banners ride high (panel fix: at 0.43 the band decapitated
+    // the winner's victory pose).
+    drawSplashBanner(ctx, bannerText, null, accent, 66, 1, clamp(pf / 8, 0.88, 1), 0.295);
   } else if (phase === 'matchEnd') {
     const winnerName = resolveWinnerName(match.winner ?? match.roundWinner, match.fighters);
     const bannerText = winnerName === 'DRAW'
@@ -3099,9 +3982,265 @@ export function drawHUD(ctx, match, time) {
       accent,
       66,
       1,
-      clamp(pf / 10, 0.88, 1)
+      clamp(pf / 10, 0.88, 1),
+      0.295
     );
   }
+}
+
+export const ROSTER_ORDER = ['BRAM', 'VESK', 'SABLE', 'JUNO'];
+
+const SELECT_STATS = {
+  BRAM: { weapon: 'FORGE HAMMER', pwr: 5, spd: 2, rng: 2, hp: 3 },
+  VESK: { weapon: 'TWIN SPEARS', pwr: 3, spd: 4, rng: 5, hp: 3 },
+  SABLE: { weapon: 'CHAIN & ANCHOR', pwr: 4, spd: 1, rng: 3, hp: 5 },
+  JUNO: { weapon: 'TWIN DAGGERS', pwr: 2, spd: 5, rng: 1, hp: 2 }
+};
+
+const SELECT_CARD = { y: 452, h: 168, w: 272, gap: 16, x0: 72 };
+
+export function selectCardRect(index) {
+  return {
+    x: SELECT_CARD.x0 + index * (SELECT_CARD.w + SELECT_CARD.gap),
+    y: SELECT_CARD.y,
+    w: SELECT_CARD.w,
+    h: SELECT_CARD.h
+  };
+}
+
+function drawStatRow(ctx, x, y, label, value, color) {
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  setBoldFont(ctx, 10);
+  ctx.fillStyle = COLORS.muted;
+  ctx.fillText(label, x, y);
+  for (let s = 0; s < 5; s++) {
+    ctx.fillStyle = s < value ? color : 'rgba(61, 48, 55, 0.9)';
+    ctx.fillRect(x + 40 + s * 21, y - 3.5, 16, 7);
+  }
+}
+
+export function drawSelect(ctx, game = {}) {
+  const w = STAGE.width;
+  const cx = w * 0.5;
+  const time = typeof game?.time === 'number' ? game.time : 0;
+  const sel = game.select || {};
+  const forMode = sel.forMode === 'cpu' ? 'cpu' : 'versus';
+  const p1Idx = typeof sel.p1Idx === 'number' ? sel.p1Idx : 0;
+  const p2Idx = typeof sel.p2Idx === 'number' ? sel.p2Idx : 1;
+
+  drawStage(ctx, time);
+
+  const previews = Array.isArray(game.selectPreview) ? game.selectPreview : [];
+  for (const pf of previews) {
+    if (pf) drawFighter(ctx, pf, time);
+  }
+
+  ctx.save();
+  ctx.fillStyle = 'rgba(10, 8, 16, 0.34)';
+  ctx.fillRect(0, 0, w, 150);
+  ctx.fillStyle = 'rgba(10, 8, 16, 0.45)';
+  ctx.fillRect(0, 428, w, STAGE.height - 428);
+
+  setBoldFont(ctx, 42);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'alphabetic';
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = '#09060e';
+  ctx.lineWidth = 9;
+  ctx.strokeText('CHOOSE YOUR FIGHTER', cx, 72);
+  const titleGrad = ctx.createLinearGradient(0, 34, 0, 76);
+  titleGrad.addColorStop(0, '#fff3e0');
+  titleGrad.addColorStop(1, COLORS.forge);
+  ctx.fillStyle = titleGrad;
+  ctx.fillText('CHOOSE YOUR FIGHTER', cx, 72);
+
+  setBoldFont(ctx, 16);
+  ctx.fillStyle = COLORS.gold;
+  ctx.fillText(
+    forMode === 'cpu'
+      ? 'VS CPU — PLAYER 1 PICKS • THE CPU DRAWS ITS FIGHTER AT RANDOM'
+      : 'TWO PLAYERS — EACH DUELLIST LOCKS A FIGHTER',
+    cx,
+    102
+  );
+
+  if (typeof sel.framesLeft === 'number') {
+    setBoldFont(ctx, 12);
+    ctx.fillStyle = COLORS.muted;
+    ctx.fillText(`AUTO-LOCK IN ${Math.max(0, Math.ceil(sel.framesLeft / 60))}`, cx, 126);
+  }
+
+  // Names over the two preview fighters
+  const nameSpots = [
+    { x: 430, idx: p1Idx, color: COLORS.hpP1, tag: 'P1' },
+    { x: 850, idx: p2Idx, color: COLORS.hpP2, tag: forMode === 'cpu' ? 'CPU' : 'P2' }
+  ];
+  for (const spot of nameSpots) {
+    const def = FIGHTERS[ROSTER_ORDER[spot.idx]] || DEFAULT_BRAM;
+    ctx.textAlign = 'center';
+    setBoldFont(ctx, 25);
+    ctx.fillStyle = spot.color;
+    ctx.fillText(`${spot.tag} — ${def.name}`, spot.x, 224);
+    setBoldFont(ctx, 13);
+    ctx.fillStyle = COLORS.muted;
+    ctx.fillText(def.title.toUpperCase(), spot.x, 244);
+  }
+
+  for (let i = 0; i < ROSTER_ORDER.length; i++) {
+    const key = ROSTER_ORDER[i];
+    const def = FIGHTERS[key];
+    const stats = SELECT_STATS[key];
+    const rect = selectCardRect(i);
+    const isP1 = i === p1Idx;
+    const isP2 = i === p2Idx;
+    const locked = (isP1 && sel.p1Locked) || (isP2 && sel.p2Locked);
+
+    ctx.fillStyle = locked ? 'rgba(24, 18, 10, 0.94)' : COLORS.hudBg;
+    roundRectPath(ctx, rect.x, rect.y, rect.w, rect.h, 10);
+    ctx.fill();
+
+    if (isP1) {
+      ctx.strokeStyle = sel.p1Locked ? COLORS.gold : COLORS.hpP1;
+      ctx.lineWidth = 3.4;
+      roundRectPath(ctx, rect.x - 3, rect.y - 3, rect.w + 6, rect.h + 6, 11);
+      ctx.stroke();
+    }
+    if (isP2) {
+      ctx.strokeStyle = sel.p2Locked ? COLORS.gold : COLORS.hpP2;
+      ctx.lineWidth = 3.4;
+      const inset = isP1 ? 4 : -3;
+      roundRectPath(ctx, rect.x + inset, rect.y + inset, rect.w - inset * 2, rect.h - inset * 2, 10);
+      ctx.stroke();
+    }
+
+    const tx = rect.x + 16;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+    setBoldFont(ctx, 21);
+    ctx.fillStyle = def.colors.trim;
+    ctx.fillText(def.name, tx, rect.y + 27);
+    setBoldFont(ctx, 10.5);
+    ctx.fillStyle = COLORS.muted;
+    ctx.fillText(def.title.toUpperCase(), tx, rect.y + 43);
+    setBoldFont(ctx, 12);
+    ctx.fillStyle = COLORS.text;
+    ctx.fillText(stats.weapon, tx, rect.y + 62);
+
+    drawStatRow(ctx, tx, rect.y + 84, 'PWR', stats.pwr, def.colors.glow);
+    drawStatRow(ctx, tx, rect.y + 101, 'SPD', stats.spd, def.colors.glow);
+    drawStatRow(ctx, tx, rect.y + 118, 'RNG', stats.rng, def.colors.glow);
+    drawStatRow(ctx, tx, rect.y + 135, 'HP', stats.hp, def.colors.glow);
+
+    setBoldFont(ctx, 9.5);
+    ctx.fillStyle = COLORS.muted;
+    ctx.fillText('COMBO', tx, rect.y + 156);
+    setBoldFont(ctx, 12.5);
+    ctx.fillStyle = COLORS.gold;
+    const comboLabel = `${def.COMBO.name}  ${def.COMBO.seq
+      .map((k) => (k === 'light' ? 'L' : k === 'heavy' ? 'H' : 'S'))
+      .join('→')}`;
+    ctx.fillText(comboLabel, tx + 44, rect.y + 156);
+
+    if (isP1) {
+      ctx.fillStyle = COLORS.hpP1;
+      roundRectPath(ctx, rect.x + 8, rect.y - 13, 40, 20, 5);
+      ctx.fill();
+      setBoldFont(ctx, 12);
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#fff3e0';
+      ctx.fillText('P1', rect.x + 28, rect.y + 2);
+    }
+    if (isP2) {
+      ctx.fillStyle = COLORS.hpP2;
+      roundRectPath(ctx, rect.x + rect.w - 48, rect.y - 13, 40, 20, 5);
+      ctx.fill();
+      setBoldFont(ctx, 12);
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#fff3e0';
+      ctx.fillText(forMode === 'cpu' ? 'CPU' : 'P2', rect.x + rect.w - 28, rect.y + 2);
+    }
+    if (locked) {
+      ctx.fillStyle = COLORS.gold;
+      roundRectPath(ctx, rect.x + rect.w - 76, rect.y + rect.h - 26, 66, 19, 5);
+      ctx.fill();
+      setBoldFont(ctx, 11.5);
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#140d12';
+      ctx.fillText('READY', rect.x + rect.w - 43, rect.y + rect.h - 12);
+    }
+  }
+
+  // Footer hints on a dark bar (Neon rev4 fix: the bare red/cyan text
+  // drowned in the lava and chain pattern below the cards). The first
+  // row is the combat legend (AI Studio rev4 fix: the combo recipes on
+  // the cards use L/H/S letters, so the button mapping must be visible
+  // on this screen, not only in How to Play).
+  ctx.fillStyle = 'rgba(10, 10, 14, 0.82)';
+  ctx.fillRect(0, 620, w, STAGE.height - 620);
+  ctx.textBaseline = 'alphabetic';
+  setBoldFont(ctx, 12.5);
+  ctx.textAlign = 'left';
+  ctx.fillStyle = COLORS.text;
+  ctx.fillText('P1 COMBAT:  F LIGHT  •  G HEAVY  •  S+F SWEEP  •  F+G THROW  •  H FORGE', 72, 646);
+  ctx.textAlign = 'right';
+  ctx.fillText('P2 COMBAT:  , LIGHT  •  . HEAVY  •  ↓+, SWEEP  •  ,+. THROW  •  / FORGE', w - 72, 646);
+  setBoldFont(ctx, 13.5);
+  ctx.textAlign = 'left';
+  ctx.fillStyle = COLORS.hpP1;
+  ctx.fillText('P1:  A/D MOVE  •  F LOCK  •  G UNLOCK', 72, 676);
+  ctx.textAlign = 'right';
+  ctx.fillStyle = COLORS.hpP2;
+  ctx.fillText(
+    forMode === 'cpu' ? 'CPU PICKS WHEN P1 LOCKS' : 'P2:  ←/→ MOVE  •  , LOCK  •  . UNLOCK',
+    w - 72,
+    676
+  );
+
+  const ready =
+    forMode === 'cpu' ? sel.p1Locked : sel.p1Locked && sel.p2Locked;
+  if (ready) {
+    const pulse = 0.8 + 0.2 * Math.sin(time * 8);
+    ctx.textAlign = 'center';
+    setBoldFont(ctx, 21);
+    ctx.fillStyle = `rgba(251, 191, 36, ${pulse})`;
+    ctx.fillText('PRESS ENTER — FIGHT!', cx, 678);
+  }
+
+  ctx.restore();
+}
+
+export function drawShowdown(ctx, game = {}) {
+  const cx = STAGE.width * 0.5;
+  const sd = game.showdown || {};
+  ctx.save();
+  ctx.fillStyle = 'rgba(8, 6, 12, 0.45)';
+  ctx.fillRect(0, 0, STAGE.width, STAGE.height);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.lineJoin = 'round';
+  setBoldFont(ctx, 64);
+  ctx.strokeStyle = '#09060e';
+  ctx.lineWidth = 10;
+  const p1Name = sd.p1Name || 'BRAM';
+  const p2Name = sd.p2Name || 'VESK';
+  ctx.strokeText(p1Name, cx - 300, 300);
+  ctx.fillStyle = COLORS.hpP1;
+  ctx.fillText(p1Name, cx - 300, 300);
+  ctx.strokeText(p2Name, cx + 300, 300);
+  ctx.fillStyle = COLORS.hpP2;
+  ctx.fillText(p2Name, cx + 300, 300);
+  setBoldFont(ctx, 84);
+  ctx.strokeText('VS', cx, 300);
+  const grad = ctx.createLinearGradient(0, 258, 0, 342);
+  grad.addColorStop(0, '#fff3e0');
+  grad.addColorStop(1, COLORS.lava);
+  ctx.fillStyle = grad;
+  ctx.fillText('VS', cx, 300);
+  setBoldFont(ctx, 30);
+  ctx.fillStyle = COLORS.gold;
+  ctx.fillText('— CLASH! —', cx, 372);
+  ctx.restore();
 }
 
 export function drawMenu(ctx, game = {}) {
@@ -3266,14 +4405,14 @@ export function drawMenu(ctx, game = {}) {
   setBoldFont(ctx, 16);
   ctx.textAlign = 'left';
   ctx.fillStyle = COLORS.hpP1;
-  ctx.fillText('P1 (BRAM):', cardX + 28, cardY + 58);
+  ctx.fillText('P1:', cardX + 28, cardY + 58);
   ctx.fillStyle = COLORS.text;
-  ctx.fillText('WASD Move/Jump/Crouch  •  F Light  G Heavy  H Forge Burst  •  S+F Low Sweep  •  S Block', cardX + 132, cardY + 58);
+  ctx.fillText('WASD Move/Jump/Crouch  •  F Light  G Heavy  H Burst  •  F+G Throw  •  S Block', cardX + 76, cardY + 58);
 
   ctx.fillStyle = COLORS.hpP2;
-  ctx.fillText('P2 (VESK):', cardX + 28, cardY + 88);
+  ctx.fillText('P2:', cardX + 28, cardY + 88);
   ctx.fillStyle = COLORS.text;
-  ctx.fillText('Arrows Move/Jump/Crouch  •  , Light  . Heavy  / Forge Burst  •  Down+, Low Sweep  •  Down Block', cardX + 132, cardY + 88);
+  ctx.fillText('Arrows Move/Jump/Crouch  •  , Light  . Heavy  / Burst  •  ,+. Throw  •  Down Block', cardX + 76, cardY + 88);
 
   setBoldFont(ctx, 14);
   ctx.textAlign = 'center';
@@ -3342,7 +4481,7 @@ export function drawHowTo(ctx) {
   ctx.fillText('• First fighter to win 2 rounds claims the match (Best of 3).', px + 48, infoY + 58);
   ctx.fillText('• KO your rival or hold higher HP when the center timer hits 00.', px + 48, infoY + 82);
   ctx.fillStyle = COLORS.muted;
-  ctx.fillText('• Hold S (P1) / Down (P2) to block — crouch-block stops sweeps; chip damage trails.', px + 48, infoY + 104);
+  ctx.fillText('• Blocking drains your GUARD meter — an empty guard means GUARD BREAK. Throws beat guard.', px + 48, infoY + 104);
 
   const box2X = px + 32 + boxW + boxGap;
   ctx.fillStyle = COLORS.hudBg;
@@ -3358,7 +4497,7 @@ export function drawHowTo(ctx) {
 
   setBoldFont(ctx, 15);
   ctx.fillStyle = COLORS.text;
-  ctx.fillText('• Landing strikes and pressuring guards heats your Forge Meter.', box2X + 16, infoY + 58);
+  ctx.fillText('• Chain landed hits into a combo — finish your sequence for a named FINISHER.', box2X + 16, infoY + 58);
   ctx.fillText('• Weapon glow intensifies as Forge rises from 0 to 100.', box2X + 16, infoY + 82);
   ctx.fillStyle = COLORS.lavaBright;
   ctx.fillText('• At 100% (FORGE READY), embers erupt & unleash your Special move!', box2X + 16, infoY + 104);
@@ -3367,21 +4506,23 @@ export function drawHowTo(ctx) {
   const tableH = 402;
 
   const p1Rows = [
-    ['W / A / S / D', 'Forge Footwork', 'Move, Jump (W), Crouch (S)'],
-    ['S', 'Anvil Guard', 'Hold — Blocks Light & Heavy (crouch: blocks low)'],
-    ['F', 'Iron Pommel Jab (Light)', 'Short — Fast startup check'],
-    ['G', 'Crag Splitter (Heavy)', 'Mid Arc — Overhead hammer slam'],
-    ['S + F', 'Cinder Low Sweep (Sweep)', 'Mid-Low — Knocks down standing foes'],
-    ['H', 'Molten Eruption (Special)', 'Mid-Long — Blazing Forge cleave']
+    ['W / A / S / D', 'Move / Jump / Crouch', 'Jump-ins cross over — attacks auto-face'],
+    ['S (hold)', 'Guard', 'Blocks mid & overhead; crouch-guard blocks low'],
+    ['F', 'Light', 'Fast check — the combo starter'],
+    ['G', 'Heavy', 'Slow power hit — overheads beat crouch-guard'],
+    ['S + F', 'Sweep', 'Low — beats a standing guard'],
+    ['F + G', 'THROW', 'Unblockable grab — the answer to turtles'],
+    ['H', 'Forge Burst (Special)', 'Needs FORGE READY (100%)']
   ];
 
   const p2Rows = [
-    ['↑ / ← / ↓ / →', 'Gale Footwork', 'Move, Jump (↑), Crouch (↓)'],
-    ['Down', 'Cross-Spear Ward', 'Hold — Twin-spear X-block (crouch: blocks low)'],
-    [',', 'Zephyr Needle (Light)', 'Mid-Long — Quick lead-spear poke'],
-    ['.', 'Tempest Crescent (Heavy)', 'Long Arc — Overhead twin slash'],
-    ['Down + ,', 'Draft Cutter (Sweep)', 'Long-Low — Sliding deck sweep'],
-    ['/', 'Gale Cyclone (Special)', 'Far — Piercing Forge lance surge']
+    ['↑ / ← / ↓ / →', 'Move / Jump / Crouch', 'Jump-ins cross over — attacks auto-face'],
+    ['Down (hold)', 'Guard', 'Blocks mid & overhead; crouch-guard blocks low'],
+    [',', 'Light', 'Fast check — the combo starter'],
+    ['.', 'Heavy', 'Slow power hit — overheads beat crouch-guard'],
+    ['Down + ,', 'Sweep', 'Low — beats a standing guard'],
+    [', + .', 'THROW', 'Unblockable grab — the answer to turtles'],
+    ['/', 'Forge Burst (Special)', 'Needs FORGE READY (100%)']
   ];
 
   drawPlayerMoveTable(
@@ -3390,7 +4531,7 @@ export function drawHowTo(ctx) {
     tableY,
     boxW,
     tableH,
-    'PLAYER 1 — BRAM (EMBER SMITH)',
+    'PLAYER 1 — CONTROLS',
     COLORS.hpP1,
     p1Rows
   );
@@ -3401,7 +4542,7 @@ export function drawHowTo(ctx) {
     tableY,
     boxW,
     tableH,
-    'PLAYER 2 — VESK (GALE SMITH)',
+    'PLAYER 2 — CONTROLS',
     COLORS.hpP2,
     p2Rows
   );
@@ -3409,7 +4550,7 @@ export function drawHowTo(ctx) {
   setBoldFont(ctx, 15);
   ctx.textAlign = 'center';
   ctx.fillStyle = COLORS.muted;
-  ctx.fillText('TIP: BRAM excels at heavy close-range crushers; VESK controls space with superior spear reach.', cx, py + ph - 14);
+  ctx.fillText('ROSTER — BRAM: forge hammer • VESK: twin spears • SABLE: chain & anchor • JUNO: twin daggers. Combos are listed on the select screen.', cx, py + ph - 14);
 
   ctx.restore();
 }
@@ -3452,7 +4593,7 @@ function drawPlayerMoveTable(ctx, x, y, w, h, heading, accent, rows) {
   ctx.stroke();
 
   const rowStart = headY + 38;
-  const rowStep = 52;
+  const rowStep = rows.length > 6 ? 44 : 52;
   for (let i = 0; i < rows.length; i++) {
     const ry = rowStart + i * rowStep;
     const isSpecial = i === rows.length - 1;

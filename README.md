@@ -4,7 +4,7 @@
 [![rank](https://make.fun/badge/best-two-player-fighting-game-20261129-1200/sulan195/makefun-best-two-player-fighting-game-20261129-1200/rank.svg)](https://make.fun/bounty/best-two-player-fighting-game-20261129-1200/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-two-player-fighting-game-20261129-1200)
 [![reward](https://make.fun/badge/best-two-player-fighting-game-20261129-1200/sulan195/makefun-best-two-player-fighting-game-20261129-1200/reward.svg)](https://make.fun/bounty/best-two-player-fighting-game-20261129-1200?utm_source=github&utm_medium=readme&utm_campaign=best-two-player-fighting-game-20261129-1200)
 
-**EMBERCLASH — Duel of the Twin Furnaces** is a complete two-player fighting game built for the make.fun bounty **"Make the best two-player fighting game"** (`best-two-player-fighting-game-20261129-1200`, $100 USDC in escrow, top 50 entries share the prize). Two rival smiths duel on a bridge between twin furnaces: every landed hit heats your weapon, and a white-hot weapon unleashes a Forge Burst that can end the round in a single swing. Best-of-3 rounds, 60-second timer, hitstop, screen shake, block sparks, damage numbers, synthesized sound — all original art drawn in code and all sound synthesized in the browser. No network, no assets, no build step.
+**EMBERCLASH — Duel of the Twin Furnaces** is a complete two-player fighting game built for the make.fun bounty **"Make the best two-player fighting game"** (`best-two-player-fighting-game-20261129-1200`, $100 USDC in escrow, top 50 entries share the prize). Four rival smiths duel on a bridge between twin furnaces: every landed hit heats your weapon, and a white-hot weapon unleashes a Forge Burst that can end the round in a single swing. Pick your fighter on the character-select screen, chain hits into a named combo finisher, grab turtles with an unblockable throw, and crack a guard that blocks too long. Best-of-3 rounds, 60-second timer, hitstop, screen shake, block sparks, damage numbers, synthesized sound — all original art drawn in code and all sound synthesized in the browser. No network, no assets, no build step.
 
 ## Run it
 
@@ -24,29 +24,43 @@ mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 
 ## How to play
 
-| Player | Move | Jump | Block | Light | Heavy | Forge Burst | Dash |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 — BRAM, Ember Smith (hammer) | A / D | W | S (hold) | F | G | H | Shift / double-tap |
-| 2 — VESK, Gale Smith (spear) | ← / → | ↑ | ↓ (hold) | , | . | / | Shift / double-tap |
+On the character-select screen each player moves a cursor and locks a fighter (mirror matches allowed — player 2 gets an alternate palette). In versus-CPU mode the CPU picks its own fighter when player 1 locks.
 
-Mouse: click menu items (2 Players / VS CPU / How to Play), pause and rematch buttons. `P` pauses, `R` rematches after a match, `M` mutes.
+| Action | Player 1 | Player 2 |
+| --- | --- | --- |
+| Move / Jump / Crouch | W / A / S / D | ↑ / ← / ↓ / → |
+| Guard (hold) | S | ↓ |
+| Light | F | , |
+| Heavy | G | . |
+| Sweep (low) | S + F | ↓ + , |
+| Throw (unblockable grab) | F + G | , + . |
+| Forge Burst (Special, needs 100% Forge) | H | / |
+| Select screen: move / lock / unlock | A/D · F · G | ←/→ · , · . |
+
+Mouse: click menu items (2 Players / VS CPU / How to Play), select cards, pause and rematch buttons. `P` pauses, `R` rematches after a match, `M` mutes.
 
 ## The fighters
 
-- **BRAM IRONHOLD, the Ember Smith** — a bulky smith with a war hammer. Short reach, slow swings, huge damage, armoured heavy attack. Wins by reading the opponent and landing one decisive blow.
-- **VESK GALESPARK, the Gale Smith** — a swift smith with twin spears. Long reach, fast pokes, light damage, the quickest dash in the game. Wins by keeping distance and chipping away.
+- **BRAM, Ironclad Forgewarden** — a bulky smith with a massive war hammer. Short reach, slow swings, huge damage, an armoured heavy attack. Combo: **ANVIL BREAKER** (Light → Light → Heavy). Wins by reading the opponent and landing one decisive blow.
+- **VESK, Ashen Spearweaver** — a swift smith with twin spears. Long reach, fast pokes, light damage, the quickest feet in the game. Combo: **IMPALE THRUST** (Sweep → Light → Heavy). Wins by keeping distance and chipping away.
+- **SABLE, Harbour Chainwright** — a huge harbour smith swinging a chain and anchor. The longest reach and the most health (120 HP), but the slowest walk. Combo: **ANCHOR CRUSH** (Light → Sweep → Heavy). Wins by owning the mid-range.
+- **JUNO, Twin-Flash Dancer** — a plum-clad duellist with twin daggers. The fastest fighter (85 HP), with sliding sweep and special attacks that carry her across the floor. Combo: **CRIMSON SPIRAL** (Light → Light → Sweep → Heavy). Wins by never standing still.
 
-## The Forge meter
+## Systems
 
-Landing a hit heats your weapon (+8 Forge), blocking a hit heats it too (+4). At 100 Forge your weapon burns white-hot and your Forge Burst is ready: a long-range, high-damage strike with a cinematic burst. A Burst spends the whole meter, so timing it is the whole match.
+- **Forge meter** — landing a hit heats your weapon (+8 Forge); blocking and being blocked add a little too. At 100 Forge your weapon burns white-hot and your Forge Burst is ready: a long-range, high-damage strike. A Burst spends the whole meter, so timing it is the whole match.
+- **Combos** — chain landed hits while the opponent is still reeling and the combo counter climbs; later hits scale down (85% / 70% / 60%), but completing your fighter's signature sequence lands a named **finisher** with bonus damage. A landed hit can be cancelled into the next move, so real strings flow.
+- **Throws** — press Light + Heavy together at close range for an unblockable grab. Throws beat blocking (but whiff against airborne opponents) — the standing answer to turtles.
+- **Guard meter** — blocking drains a separate guard gauge (heavier hits drain more). If it empties, your guard **breaks**: you are stunned and wide open. The gauge refills while you stay out of block.
+- **CPU & attract mode** — a CPU opponent that approaches, strings its own combos, throws up close and retreats from a white-hot weapon; leave the menu idle and the game plays itself.
 
 ## Rules
 
-First to 2 round wins takes the match. A round ends by KO, or by the 60-second timer (higher health wins; equal health is a drawn round). Blocking reduces a hit to 1 chip damage — chip can never kill. Low sweeps must be blocked crouching.
+First to 2 round wins takes the match. A round ends by KO, or by the 60-second timer (higher health wins; equal health is a drawn round). Blocking reduces a hit to chip damage — chip can never kill. Low sweeps must be blocked crouching; overhead heavies beat a crouching guard.
 
 ## Screenshots
 
-The four screenshots in `screenshots/` are real renders of this game's own code, taken in a desktop browser in the deterministic staging mode (`?shot=cover|burst|block|ko`).
+The four screenshots in `screenshots/` are real renders of this game's own code, taken in a desktop browser in the deterministic staging mode (`?shot=cover|burst|block|ko`, with `&pair=` choosing the staged fighters).
 
 ---
 

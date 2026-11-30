@@ -43,20 +43,21 @@ function resolveFighters(game) {
     (Array.isArray(game?.match?.fighters) && game.match.fighters) ||
     [game?.p1 || game?.match?.p1, game?.p2 || game?.match?.p2].filter(Boolean);
 
-  let bram =
-    list.find((f) =>
-      String(f?.id || f?.key || f?.name || '')
-        .toUpperCase()
-        .includes('BRAM')
-    ) || list[0];
-  let vesk =
-    list.find((f) =>
-      String(f?.id || f?.key || f?.name || '')
-        .toUpperCase()
-        .includes('VESK')
-    ) || list[1];
+  let bram = list.find((f) =>
+    String(f?.id || f?.key || f?.name || '')
+      .toUpperCase()
+      .includes('BRAM')
+  );
+  let vesk = list.find((f) =>
+    String(f?.id || f?.key || f?.name || '')
+      .toUpperCase()
+      .includes('VESK')
+  );
 
-  if (bram && bram === vesk && list.length > 1) {
+  // Non-BRAM/VESK pairings (rev4 dossier shots) stage positionally:
+  // bram = left fighter, vesk = right fighter.
+  if (!bram || !vesk || bram === vesk) {
+    bram = list[0];
     vesk = list[1];
   }
   return { bram, vesk };
@@ -513,7 +514,7 @@ export function applyShot(game, name) {
             safeSet(match, 'timerFrames', 32 * 60);
           }
 
-          const { leftX: bramX, rightX: veskX } = stagePairPositions(430, 830, 380);
+          const { leftX: bramX, rightX: veskX } = stagePairPositions(470, 725, 300);
 
           configureFighter(
             bram,
@@ -570,9 +571,10 @@ export function applyShot(game, name) {
           const impactX = veskX - 24;
           particles?.spawnBurst?.(impactX, chestY);
           particles?.spawnBurst?.(veskX - 6, chestY - 12);
+          particles?.spawnBurst?.(veskX - 78, chestY - 4);
           particles?.spawnSparks?.(impactX - 8, chestY + 4);
           particles?.spawnSparks?.(veskX + 8, chestY - 8);
-          particles?.spawnDamageNumber?.(veskX, chestY - 62, 28);
+          particles?.spawnDamageNumber?.(veskX, chestY - 62, bram?.def?.MOVES?.special?.damage ?? 28);
           particles?.spawnEmber?.(bramX + 140, groundY - 96);
           particles?.spawnEmber?.(bramX + 44, groundY - 82);
           advanceParticles(particles, 2);
@@ -589,7 +591,7 @@ export function applyShot(game, name) {
             safeSet(match, 'timerFrames', 51 * 60);
           }
 
-          const { leftX: bramX, rightX: veskX } = stagePairPositions(435, 820, 380);
+          const { leftX: bramX, rightX: veskX } = stagePairPositions(500, 790, 290);
 
           configureFighter(
             bram,
@@ -605,7 +607,7 @@ export function applyShot(game, name) {
               roundsWon: 0,
               facing: 1,
               onGround: true,
-              crouching: true,
+              crouching: false,
               blocking: true,
               blockstun: 12,
               dropWeapon: false,
@@ -643,6 +645,8 @@ export function applyShot(game, name) {
             game
           );
 
+          safeSet(bram, 'guard', 55);
+
           const guardX = bramX + 100;
           const guardY = groundY - 86;
           particles?.spawnBlockSpark?.(guardX, guardY);
@@ -656,16 +660,17 @@ export function applyShot(game, name) {
 
       case 'ko': {
         try {
+          const winnerName = String(bram?.def?.name || bram?.name || 'BRAM').toUpperCase();
           if (match) {
             safeSet(match, 'round', 3);
             safeSet(match, 'phase', 'matchEnd');
             safeSet(match, 'phaseFrame', 60);
             safeSet(match, 'timerFrames', 12 * 60);
             assignMatchWinner(match, bram);
-            safeSet(match, 'bannerText', 'BRAM WINS');
-            safeSet(match, 'banner', 'BRAM WINS');
+            safeSet(match, 'bannerText', `${winnerName} WINS`);
+            safeSet(match, 'banner', `${winnerName} WINS`);
           }
-          safeSet(game, 'bannerText', 'BRAM WINS');
+          safeSet(game, 'bannerText', `${winnerName} WINS`);
 
           const { leftX: bramX, rightX: veskX } = stagePairPositions(380, 840, 380);
           const tiltUpLeftRad = (40 * Math.PI) / 180;
@@ -736,57 +741,39 @@ export function applyShot(game, name) {
             safeSet(match, 'timerFrames', 47 * 60);
           }
 
-          const { leftX: bramX, rightX: veskX } = stagePairPositions(475, 895, 380);
-          const veskDodgeState = resolveDodgeState(vesk, game);
+          // Rev4 cover (both panels + Carbon converged): no more static
+          // standoff. BRAM's ANVIL BREAKER finisher is caught at the
+          // impact frame — hammer mid-arc, VESK reeling, a filled burst
+          // at the contact point, the finisher damage number up, and the
+          // HUD combo counter staged on the match.
+          const { leftX: bramX, rightX: veskX } = stagePairPositions(515, 862, 250);
 
-          const earlyHeavyFrame = getEarlyActiveStateFrame(bram, 'heavy', 10);
-          const heavyMove =
-            bram?.moves?.heavy ||
-            bram?.moveData?.heavy ||
-            bram?.moveDefs?.heavy ||
-            bram?.moveTable?.heavy ||
-            bram?.attacks?.heavy ||
-            bram?.def?.moves?.heavy ||
-            bram?.charDef?.moves?.heavy ||
-            bram?.config?.moves?.heavy;
-          const heavyStartup = heavyMove?.startup ?? heavyMove?.startupFrames;
-          const heavyActive = heavyMove?.active ?? heavyMove?.activeFrames;
-          const lateHeavyOffset =
-            Number.isFinite(heavyActive) && heavyActive >= 2
-              ? Math.max(1, Math.min(heavyActive - 2, Math.floor(heavyActive * 0.75)))
-              : 2;
-          const bramHeavyStateFrame =
-            Number.isFinite(heavyStartup) && Number.isFinite(heavyActive) && heavyActive >= 2
-              ? (earlyHeavyFrame >= heavyStartup ? heavyStartup : 0) + lateHeavyOffset
-              : (Number.isFinite(earlyHeavyFrame) ? earlyHeavyFrame : 10) + 2;
+          if (match) {
+            safeSet(match, 'comboInfo', [
+              { count: 3, finisherName: 'ANVIL BREAKER', frames: 80 },
+              { count: 0, finisherName: null, frames: 0 },
+            ]);
+          }
 
-          // Rev3 (root cause found 01:30 WIB): render.js NEVER reads the
-          // poseSpec overrides (weaponAngleFromX etc.) — the pose comes only
-          // from state/move/phase/stateFrame. So the wind-up is staged via
-          // the heavy STARTUP phase: stateFrame 6 -> pRamp 0.87 ->
-          // weaponAngle -2.17, hammer raised high overhead/behind BRAM,
-          // head fully visible (no swing arc in startup to hide it).
           configureFighter(
             bram,
             {
               x: bramX,
               y: groundY,
               state: 'attack',
-              stateFrame: 6,
+              stateFrame: getActiveStateFrame(bram, 'heavy', 18),
               move: 'heavy',
-              movePhase: 'startup',
+              movePhase: 'active',
               hp: 78,
               forge: 100,
               roundsWon: 0,
               facing: 1,
               onGround: true,
+              moveHit: true,
               forgeGlow: true,
               dropWeapon: false,
               pose: {
-                leanRad: -0.1,
-                armAngleFromX: -1.9,
-                weaponAngleFromX: -2.2,
-                forgeGlow: true,
+                leanRad: 0.3,
               },
             },
             game
@@ -797,39 +784,37 @@ export function applyShot(game, name) {
             {
               x: veskX,
               y: groundY,
-              state: veskDodgeState,
-              stateFrame: 6,
+              state: 'hitstun',
+              stateFrame: 5,
               move: null,
               movePhase: null,
-              hp: 68,
-              forge: 60,
+              hp: 62,
+              forge: 45,
               roundsWon: 0,
               facing: -1,
               onGround: true,
-              dodging: true,
-              dodgeFrames: 10,
+              hitstun: 22,
               dropWeapon: false,
               pose: {
-                leanRad: -0.28,
-                armAngleFromX: -0.26,
-                weaponAngleFromX: -0.18,
-                offWeaponAngle: -2.5,
-                dodging: true,
+                leanRad: -0.34,
               },
             },
             game
           );
 
-          safeSet(game, 'flash', 0.05);
-          safeSet(game, 'shakeX', 1);
-          safeSet(game, 'shakeY', -1);
+          safeSet(game, 'flash', 0.14);
+          safeSet(game, 'shakeX', 4);
+          safeSet(game, 'shakeY', -3);
 
-          particles?.spawnBurst?.(bramX - 75, groundY - 255);
-          particles?.spawnSparks?.(bramX - 60, groundY - 240);
+          const contactX = bramX + 228;
+          const contactY = groundY - 118;
+          particles?.spawnBurst?.(contactX, contactY);
+          particles?.spawnBurst?.(contactX + 14, contactY - 10);
+          particles?.spawnBurst?.(contactX + 20, groundY - 4);
+          particles?.spawnSparks?.(contactX - 6, contactY + 6);
+          particles?.spawnSparks?.(veskX - 10, contactY - 16);
+          particles?.spawnDamageNumber?.(veskX + 6, contactY - 58, 15);
           particles?.spawnEmber?.(bramX - 18, groundY - 96);
-          particles?.spawnEmber?.(bramX - 34, groundY - 138);
-          particles?.spawnEmber?.(bramX + 74, groundY - 44);
-          particles?.spawnSparks?.(veskX - 38, groundY - 16);
           particles?.spawnEmber?.(veskX + 26, groundY - 22);
           advanceParticles(particles, 2);
         } catch (_) {}
