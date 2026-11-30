@@ -764,34 +764,43 @@ function drawStage(ctx, time) {
   ctx.fill();
   drawChainSpan(ctx, 918, 34, 1188, 34, 30, 15, time, 0.7);
   const cauldronSway = Math.sin(time * 0.9 + 0.7) * 4;
+  // Rev6 (Opus panel): the cauldron drops below the HUD band — rim at
+  // y~204, belly at y~232. Rev5 hung it at y 120-148, where the FORGE
+  // label and the GUARD bar struck straight through it.
   ctx.strokeStyle = '#3d3037';
   ctx.lineWidth = 4;
   ctx.beginPath();
   ctx.moveTo(1053, 58);
-  ctx.lineTo(1053 + cauldronSway, 118);
+  ctx.lineTo(1053 + cauldronSway, 196);
+  ctx.stroke();
+  ctx.strokeStyle = '#4a3a42';
+  ctx.lineWidth = 4.5;
+  ctx.beginPath();
+  ctx.arc(1053 + cauldronSway, 203, 8, Math.PI * 0.8, Math.PI * 2.15);
   ctx.stroke();
   ctx.fillStyle = '#171019';
   ctx.strokeStyle = '#4a3a42';
   ctx.lineWidth = 2.4;
   ctx.beginPath();
-  ctx.ellipse(1053 + cauldronSway, 148, 42, 30, 0, 0, Math.PI * 2);
+  ctx.ellipse(1053 + cauldronSway, 232, 42, 30, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
   ctx.fillStyle = '#0c0810';
   ctx.beginPath();
-  ctx.ellipse(1053 + cauldronSway, 120, 36, 8, 0, 0, Math.PI * 2);
+  ctx.ellipse(1053 + cauldronSway, 204, 36, 8, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.fillStyle = hexToRgba(COLORS.lava, 0.5 + 0.18 * Math.sin(time * 2.3));
   ctx.beginPath();
-  ctx.ellipse(1053 + cauldronSway, 120, 29, 5.4, 0, 0, Math.PI * 2);
+  ctx.ellipse(1053 + cauldronSway, 204, 29, 5.4, 0, 0, Math.PI * 2);
   ctx.fill();
   // Rev5 asymmetry, second layer: a snapped hoist chain dangling from the
   // LEFT tower only, ending in an empty hook above the bridge.
-  drawChainSpan(ctx, 262, 118, 262, 232, 0, 8, time, 1.9);
+  // Rev6: chain and hook enlarged so the snapped end actually reads.
+  drawChainSpan(ctx, 262, 118, 262, 254, 0, 12, time, 1.9);
   ctx.strokeStyle = '#4a3a42';
-  ctx.lineWidth = 4;
+  ctx.lineWidth = 5.5;
   ctx.beginPath();
-  ctx.arc(262, 248, 13, Math.PI * 0.75, Math.PI * 1.95);
+  ctx.arc(262, 274, 19, Math.PI * 0.75, Math.PI * 1.95);
   ctx.stroke();
   // Drifting ambient embers over the bridge (deterministic sine field).
   for (let i = 0; i < 14; i++) {
@@ -1577,7 +1586,9 @@ function drawBramHammer(ctx, handX, handY, angle, colors, forgeRatio, forgeFull,
     ctx.fillRect(-20, 48.5, 40, 3.5);
   }
 
-  // Glowing anvil-face inlay on cheek (always carved, blazing bright at high forgeRatio)
+  // Rev6 (Opus panel): the old anvil-face inlay read as two facing gold
+  // triangles — an hourglass — at thumbnail size. Replaced with a single
+  // horizontal forge band and one diamond rune at its center.
   const pulseGlow = forgeFull ? (0.88 + 0.12 * Math.sin(time * 14)) : 1;
   const inlayAlpha = clamp((0.28 + 0.72 * forgeRatio) * pulseGlow, 0, 1);
   ctx.save();
@@ -1588,51 +1599,29 @@ function drawBramHammer(ctx, handX, handY, angle, colors, forgeRatio, forgeFull,
   ctx.fillStyle = forgeFull
     ? '#fff3e0'
     : hexToRgba(colors.glow, inlayAlpha);
-  ctx.strokeStyle = forgeFull
-    ? '#fff3e0'
-    : (forgeRatio > 0.45 ? hexToRgba('#fff3e0', clamp(forgeRatio * 0.9, 0, 1)) : colors.trim);
-  ctx.lineWidth = 2.2;
+  ctx.fillRect(-13, -3.5, 26, 7);
   ctx.beginPath();
-  ctx.moveTo(-12, -14);
-  ctx.lineTo(-8, -16);
-  ctx.lineTo(6, -16);
-  ctx.lineTo(13, -10);
-  ctx.lineTo(6, -5);
-  ctx.quadraticCurveTo(3, 3, 8, 12);
-  ctx.lineTo(10, 13);
-  ctx.lineTo(10, 18);
-  ctx.lineTo(-10, 18);
-  ctx.lineTo(-10, 13);
-  ctx.lineTo(-8, 12);
-  ctx.quadraticCurveTo(-3, 3, -6, -5);
-  ctx.lineTo(-12, -8);
+  ctx.moveTo(0, -10);
+  ctx.lineTo(6.5, 0);
+  ctx.lineTo(0, 10);
+  ctx.lineTo(-6.5, 0);
   ctx.closePath();
   ctx.fill();
-  ctx.stroke();
-
-  if (forgeRatio > 0.3 && !forgeFull) {
-    ctx.shadowBlur = 0;
-    ctx.fillStyle = hexToRgba('#fff3e0', clamp((forgeRatio - 0.3) * 1.15, 0, 0.88));
-    ctx.beginPath();
-    ctx.moveTo(-7, -13);
-    ctx.lineTo(5, -13);
-    ctx.lineTo(10, -10);
-    ctx.lineTo(5, -6);
-    ctx.quadraticCurveTo(1, 3, 6, 14);
-    ctx.lineTo(-6, 14);
-    ctx.quadraticCurveTo(-1, 3, -5, -6);
-    ctx.closePath();
-    ctx.fill();
-  }
   ctx.restore();
 
-  // Steel rivets on the striking masses + spike edge highlight
+  // Steel rivets on the striking masses + spike edge highlight.
+  // Rev6 root-cause fix: the four rivet arcs used to share ONE path —
+  // canvas joins each new arc to the previous subpath's end with a
+  // straight line, and the filled web between the four rivets painted
+  // two facing gold triangles (the "hourglass" the panels kept flagging
+  // on the hammer cheek; the old anvil inlay only hid its pinch point).
+  // moveTo before each arc starts a clean subpath instead.
   ctx.fillStyle = colors.trim;
   ctx.beginPath();
-  ctx.arc(-15, -46, 2.5, 0, Math.PI * 2);
-  ctx.arc(15, -46, 2.5, 0, Math.PI * 2);
-  ctx.arc(-15, 46, 2.5, 0, Math.PI * 2);
-  ctx.arc(15, 46, 2.5, 0, Math.PI * 2);
+  for (const [rx, ry] of [[-15, -46], [15, -46], [-15, 46], [15, 46]]) {
+    ctx.moveTo(rx + 2.5, ry);
+    ctx.arc(rx, ry, 2.5, 0, Math.PI * 2);
+  }
   ctx.fill();
 
   ctx.strokeStyle = hexToRgba('#fff3e0', 0.65);
@@ -2062,40 +2051,42 @@ function drawAttackSwingTrail(ctx, swingArc, colors, forgeRatio, time) {
 // bright rim, drawn in front of the blocking fighter.
 function drawGuardShield(ctx, colors, cx, cy, r) {
   ctx.save();
-  // Rev5 (panel penutup): the guard must read as a thick glowing energy
-  // shield at thumbnail size — soft halo, near-opaque bright core band,
-  // and a heavy rim, instead of a faint thin crescent.
-  const halo = ctx.createRadialGradient(cx, cy, r * 0.3, cx, cy, r * 1.5);
-  halo.addColorStop(0, hexToRgba(colors.trim, 0.3));
-  halo.addColorStop(1, hexToRgba(colors.trim, 0));
-  ctx.fillStyle = halo;
+  // Rev6 (Opus panel): the Rev5 cream crescent read as a second slash arc
+  // and its bright core never showed. The guard is now a filled,
+  // semi-opaque CYAN dome — the same family as the GUARD bar and the
+  // block sparks — with a bright cyan rim, so it can only read as an
+  // energy shield, never as a weapon trail.
+  const domeGrad = ctx.createRadialGradient(cx, cy, r * 0.15, cx, cy, r);
+  domeGrad.addColorStop(0, 'rgba(238, 252, 255, 0.32)');
+  domeGrad.addColorStop(0.62, 'rgba(123, 230, 255, 0.28)');
+  domeGrad.addColorStop(1, 'rgba(123, 230, 255, 0.10)');
   ctx.beginPath();
-  ctx.arc(cx, cy, r * 1.5, 0, Math.PI * 2);
+  ctx.arc(cx, cy, r, -Math.PI / 2, Math.PI / 2);
+  ctx.closePath();
+  ctx.fillStyle = domeGrad;
   ctx.fill();
 
+  // Inner sheen band so the dome reads as a curved surface, not a sticker.
   ctx.beginPath();
-  ctx.arc(cx, cy, r, -0.98, 0.98);
-  ctx.arc(cx, cy, r - 19, 0.98, -0.98, true);
+  ctx.arc(cx, cy, r * 0.78, -Math.PI / 2, Math.PI / 2);
+  ctx.arc(cx, cy, r * 0.6, Math.PI / 2, -Math.PI / 2, true);
   ctx.closePath();
-  const grad = ctx.createLinearGradient(cx, cy - r, cx, cy + r);
-  grad.addColorStop(0, hexToRgba(colors.trim, 0.78));
-  grad.addColorStop(0.5, hexToRgba('#eefcff', 0.55));
-  grad.addColorStop(1, hexToRgba(colors.trim, 0.78));
-  ctx.fillStyle = grad;
+  ctx.fillStyle = 'rgba(238, 252, 255, 0.18)';
   ctx.fill();
+
   ctx.save();
-  ctx.shadowColor = colors.trim;
-  ctx.shadowBlur = 14;
-  ctx.strokeStyle = hexToRgba('#fff3e0', 0.95);
-  ctx.lineWidth = 5;
+  ctx.shadowColor = '#7be6ff';
+  ctx.shadowBlur = 13;
+  ctx.strokeStyle = 'rgba(238, 252, 255, 0.95)';
+  ctx.lineWidth = 4.5;
   ctx.beginPath();
-  ctx.arc(cx, cy, r, -0.98, 0.98);
+  ctx.arc(cx, cy, r, -Math.PI / 2, Math.PI / 2);
   ctx.stroke();
   ctx.restore();
-  ctx.strokeStyle = hexToRgba(colors.trim, 0.85);
-  ctx.lineWidth = 3;
+  ctx.strokeStyle = 'rgba(123, 230, 255, 0.8)';
+  ctx.lineWidth = 2.5;
   ctx.beginPath();
-  ctx.arc(cx, cy, r - 10, -0.9, 0.9);
+  ctx.arc(cx, cy, r * 0.86, -Math.PI / 2, Math.PI / 2);
   ctx.stroke();
   ctx.restore();
 }
@@ -2103,36 +2094,71 @@ function drawGuardShield(ctx, colors, cx, cy, r) {
 function drawBramCharacter(ctx, f, pose, colors, forgeRatio, forgeFull, time) {
   if (pose.koProgress > 0) {
     ctx.save();
-    ctx.translate(0, -14);
-    drawBramHammer(ctx, -46, -14, -2.96, colors, forgeRatio, forgeFull, time);
-    // Rev5: fallen legs folded at the knee (one knee cocked up, one leg
-    // sprawled), not two straight planks.
-    drawTaperedLimb(ctx, -10, -6, 18, -22, 24, 20, '#3a221b');
-    drawTaperedLimb(ctx, 18, -22, 44, -4, 20, 17, '#2b2e39');
-    drawTaperedLimb(ctx, -4, 2, 30, -8, 24, 20, '#4a2c22');
-    drawTaperedLimb(ctx, 30, -8, 62, 4, 20, 17, '#323644');
-    ctx.fillStyle = '#252833';
-    roundRectPath(ctx, 54, -14, 22, 24, 4);
+    ctx.translate(0, -10);
+    // Rev6 (Opus panel): the hammer lies DROPPED on the floor past the
+    // head — haft along the floor, head resting on its cheek (the
+    // vertical squash sells the cheek-flat lie). It is drawn first,
+    // behind the body, and lands clear of the torso: an earlier Rev6
+    // placement put the head (and its forge aura) on top of the torso,
+    // which buried the whole fallen pose under the glow. Rev5's upright
+    // hammer read as a standing tower.
+    ctx.fillStyle = 'rgba(8, 4, 6, 0.35)';
+    ctx.beginPath();
+    ctx.ellipse(-117, 12, 55, 6, 0, 0, Math.PI * 2);
     ctx.fill();
+    ctx.save();
+    ctx.translate(-216, -2);
+    ctx.rotate(-0.1);
+    ctx.scale(1, 0.55);
+    drawBramHammer(ctx, 0, 0, 0, colors, forgeRatio, forgeFull, time);
+    ctx.restore();
+    // Rev6: legs folded hard at the knee — thigh cocked up, shin dropped
+    // ~80 degrees off the thigh line; the second leg sprawls with a soft
+    // bend. Rev5's shallow fold still read as two straight planks.
+    drawTaperedLimb(ctx, 2, -4, 34, -31, 24, 20, '#3a221b');
+    drawTaperedLimb(ctx, 34, -31, 66, -2, 20, 17, '#2b2e39');
+    ctx.fillStyle = '#252833';
+    roundRectPath(ctx, 60, -10, 23, 12, 4);
+    ctx.fill();
+    drawTaperedLimb(ctx, -2, 2, 36, -6, 24, 20, '#4a2c22');
+    drawTaperedLimb(ctx, 36, -6, 70, 4, 20, 17, '#323644');
+    ctx.fillStyle = '#252833';
+    roundRectPath(ctx, 64, -2, 23, 12, 4);
+    ctx.fill();
+    // Torso: standing-thickness slab (42 vs Rev5's 34), twisted ~12
+    // degrees as it fell.
+    ctx.save();
+    ctx.translate(-28, -8);
+    ctx.rotate(-0.21);
     ctx.fillStyle = colors.body;
     ctx.strokeStyle = '#140c0a';
     ctx.lineWidth = 2.5;
-    roundRectPath(ctx, -64, -26, 74, 34, 12);
+    roundRectPath(ctx, -46, -21, 92, 42, 12);
     ctx.fill();
     ctx.stroke();
     ctx.fillStyle = colors.trim;
-    ctx.fillRect(-16, -26, 7, 34);
-    drawTaperedLimb(ctx, -48, -8, -82, 4, 20, 16, colors.skin);
-    ctx.fillStyle = '#2b2f3a';
+    ctx.fillRect(8, -21, 7, 42);
+    ctx.restore();
+    // One arm flopped out limp past the shoulder.
+    drawTaperedLimb(ctx, -56, -12, -78, -1, 20, 16, colors.skin);
+    drawTaperedLimb(ctx, -78, -1, -97, 7, 16, 13, colors.skin);
+    ctx.fillStyle = '#232733';
     ctx.beginPath();
-    ctx.arc(-74, -14, 18, 0, Math.PI * 2);
+    ctx.arc(-99, 8, 8, 0, Math.PI * 2);
+    ctx.fill();
+    // Helm + horn, resting at the torso's head end.
+    ctx.fillStyle = '#2b2f3a';
+    ctx.strokeStyle = '#140c0a';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(-82, -13, 18, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
     ctx.fillStyle = '#d9cfb8';
     ctx.beginPath();
-    ctx.moveTo(-78, -26);
-    ctx.quadraticCurveTo(-94, -44, -84, -50);
-    ctx.quadraticCurveTo(-76, -38, -70, -28);
+    ctx.moveTo(-86, -25);
+    ctx.quadraticCurveTo(-102, -43, -92, -49);
+    ctx.quadraticCurveTo(-84, -37, -78, -27);
     ctx.closePath();
     ctx.fill();
     ctx.restore();
@@ -2429,13 +2455,16 @@ function drawBramCharacter(ctx, f, pose, colors, forgeRatio, forgeFull, time) {
   ctx.fill();
   ctx.stroke();
 
-  // Cheek-plate & visor rivets + vertical breather vents
+  // Cheek-plate & visor rivets + vertical breather vents.
+  // Rev6: moveTo before each arc — arcs sharing one path get joined by
+  // straight canvas lines whose fill webs between the dots (same
+  // root cause as the hammer-cheek hourglass fix above).
   ctx.fillStyle = colors.trim;
   ctx.beginPath();
-  ctx.arc(-24, -2, 2.2, 0, Math.PI * 2);
-  ctx.arc(-24, 9, 2.2, 0, Math.PI * 2);
-  ctx.arc(-13, -2, 2.3, 0, Math.PI * 2);
-  ctx.arc(24.5, 6, 2, 0, Math.PI * 2);
+  for (const [rx, ry, rr] of [[-24, -2, 2.2], [-24, 9, 2.2], [-13, -2, 2.3], [24.5, 6, 2]]) {
+    ctx.moveTo(rx + rr, ry);
+    ctx.arc(rx, ry, rr, 0, Math.PI * 2);
+  }
   ctx.fill();
 
   ctx.fillStyle = '#12151e';
@@ -2570,10 +2599,10 @@ function drawBramCharacter(ctx, f, pose, colors, forgeRatio, forgeFull, time) {
 
     ctx.fillStyle = colors.trim;
     ctx.beginPath();
-    ctx.arc(-18, 5, 2.4, 0, Math.PI * 2);
-    ctx.arc(-5, 7.5, 2.4, 0, Math.PI * 2);
-    ctx.arc(9, 7.5, 2.4, 0, Math.PI * 2);
-    ctx.arc(22, 5, 2.4, 0, Math.PI * 2);
+    for (const [rx, ry] of [[-18, 5], [-5, 7.5], [9, 7.5], [22, 5]]) {
+      ctx.moveTo(rx + 2.4, ry);
+      ctx.arc(rx, ry, 2.4, 0, Math.PI * 2);
+    }
     ctx.fill();
 
     // Warm rim light on squared pauldron flat top & front bevel
@@ -2628,7 +2657,7 @@ function drawBramCharacter(ctx, f, pose, colors, forgeRatio, forgeFull, time) {
   ctx.fill();
 
   if (pose.guardShield) {
-    drawGuardShield(ctx, colors, 38, -110, 64);
+    drawGuardShield(ctx, colors, 40, -108, 78);
   }
 
   drawAttackSwingTrail(ctx, pose.swingArc, colors, forgeRatio, time);
@@ -2637,34 +2666,43 @@ function drawVeskCharacter(ctx, f, pose, colors, forgeRatio, forgeFull, time) {
   if (pose.koProgress > 0) {
     ctx.save();
     ctx.translate(0, -10);
-    drawVeskSpear(ctx, -38, 2, -3.02, colors, forgeRatio, forgeFull, time, false);
-    if (!pose.weaponDropped) {
-      drawVeskSpear(ctx, 12, 4, -0.06, colors, forgeRatio, forgeFull, time, true);
+    // Rev6 (Opus panel): spears DROPPED flat on the floorboards, clear of
+    // the hands — the primary slid past the feet, the spare across the
+    // front. Rev5 left one cocked at head height.
+    drawVeskSpear(ctx, -6, 7, -0.04, colors, forgeRatio, forgeFull, time, true);
+    if (pose.weaponDropped) {
+      drawVeskSpear(ctx, -30, 13, 0.05, colors, forgeRatio, forgeFull, time, false);
     }
 
-    // Rev3 (panel penutup): fallen pose bent — knees folded up, not a straight plank.
-    drawTaperedLimb(ctx, -8, -3, 30, -20, 12, 10, '#0b3844');
-    drawTaperedLimb(ctx, 30, -20, 52, -2, 10, 8.5, '#0b3844');
-    drawTaperedLimb(ctx, -2, 2, 36, -18, 12.5, 10, colors.body);
-    drawTaperedLimb(ctx, 36, -18, 60, 0, 10, 8.8, colors.body);
+    // Rev6: legs folded hard at the knee — thigh cocked up, shin dropped
+    // back down; second leg sprawled with a soft bend. The Rev3 fold was
+    // too shallow and still read as a plank.
+    drawTaperedLimb(ctx, 0, -2, 30, -27, 12, 10, '#0b3844');
+    drawTaperedLimb(ctx, 30, -27, 55, -2, 10, 8.5, '#0b3844');
+    drawTaperedLimb(ctx, -4, 3, 32, -13, 12.5, 10, colors.body);
+    drawTaperedLimb(ctx, 32, -13, 59, 2, 10, 8.8, colors.body);
 
+    // Torso: 30 thick (Rev3 plank was 18.5), twisted ~11 degrees as it fell.
+    ctx.save();
+    ctx.translate(-26, -7);
+    ctx.rotate(-0.19);
     ctx.fillStyle = colors.body;
     ctx.strokeStyle = '#08181f';
     ctx.lineWidth = 2.1;
-    roundRectPath(ctx, -56, -15.5, 56, 18.5, 8);
+    roundRectPath(ctx, -31, -15, 62, 30, 9);
     ctx.fill();
     ctx.stroke();
-
     ctx.fillStyle = colors.trim;
-    ctx.fillRect(-15, -16, 7, 19.5);
+    ctx.fillRect(9, -15, 7, 30);
+    ctx.restore();
 
     const koWave = Math.sin(time * 5.5) * 1.8;
     ctx.fillStyle = '#040b0f';
     ctx.beginPath();
-    ctx.moveTo(-56, -13);
-    ctx.lineTo(-70, -16.5);
-    ctx.lineTo(-72, -5);
-    ctx.lineTo(-56, -3);
+    ctx.moveTo(-56, -16);
+    ctx.lineTo(-71, -19);
+    ctx.lineTo(-73, -7);
+    ctx.lineTo(-56, -5);
     ctx.closePath();
     ctx.fill();
 
@@ -2672,9 +2710,13 @@ function drawVeskCharacter(ctx, f, pose, colors, forgeRatio, forgeFull, time) {
     ctx.shadowColor = colors.glow;
     ctx.shadowBlur = 4;
     ctx.fillStyle = colors.glow;
-    ctx.fillRect(-65.5, -13.8, 3.2, 1.8);
-    ctx.fillRect(-60.8, -12.6, 2.8, 1.7);
+    ctx.fillRect(-66.5, -16.5, 3.2, 1.8);
+    ctx.fillRect(-61.8, -15.2, 2.8, 1.7);
     ctx.restore();
+
+    // One arm flopped out limp past the shoulder.
+    drawTaperedLimb(ctx, -50, -4, -68, 4, 9, 7, '#cbb08a');
+    drawTaperedLimb(ctx, -68, 4, -83, 9, 7, 5.5, colors.body);
 
     ctx.save();
     ctx.lineJoin = 'miter';
@@ -2683,11 +2725,11 @@ function drawVeskCharacter(ctx, f, pose, colors, forgeRatio, forgeFull, time) {
     ctx.strokeStyle = '#08181f';
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(-54, 2);
-    ctx.quadraticCurveTo(-72, 4, -93, -6 + koWave);
-    ctx.quadraticCurveTo(-78, -19 + koWave * 0.4, -67, -18.5);
-    ctx.lineTo(-64, -9);
-    ctx.lineTo(-55, -8);
+    ctx.moveTo(-54, 4);
+    ctx.quadraticCurveTo(-72, 6, -93, -4 + koWave);
+    ctx.quadraticCurveTo(-78, -17 + koWave * 0.4, -67, -16);
+    ctx.lineTo(-64, -7);
+    ctx.lineTo(-55, -6);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
@@ -2695,14 +2737,10 @@ function drawVeskCharacter(ctx, f, pose, colors, forgeRatio, forgeFull, time) {
     ctx.strokeStyle = colors.trim;
     ctx.lineWidth = 1.6;
     ctx.beginPath();
-    ctx.moveTo(-67, -18);
-    ctx.quadraticCurveTo(-78, -18 + koWave * 0.4, -90, -6.5 + koWave);
+    ctx.moveTo(-67, -15);
+    ctx.quadraticCurveTo(-78, -15 + koWave * 0.4, -90, -3.5 + koWave);
     ctx.stroke();
     ctx.restore();
-
-    if (pose.weaponDropped) {
-      drawVeskSpear(ctx, 54, 9.5, -0.1, colors, forgeRatio, forgeFull, time, true);
-    }
 
     ctx.restore();
     return;
@@ -2915,7 +2953,7 @@ function drawVeskCharacter(ctx, f, pose, colors, forgeRatio, forgeFull, time) {
   ctx.fill();
 
   if (pose.guardShield) {
-    drawGuardShield(ctx, colors, 32, -114, 62);
+    drawGuardShield(ctx, colors, 34, -110, 76);
   }
 
   drawAttackSwingTrail(ctx, pose.swingArc, colors, forgeRatio, time);
@@ -3015,24 +3053,39 @@ function drawJunoDagger(ctx, x, y, angle, colors, forgeFull, reverse) {
 function drawSableCharacter(ctx, f, pose, colors, forgeRatio, forgeFull, time) {
   if (pose.koProgress > 0) {
     ctx.save();
-    ctx.translate(0, -12);
-    drawSableAnchor(ctx, -58, 6, -2.9, colors, forgeRatio, forgeFull, time, false);
+    ctx.translate(0, -10);
+    // Rev6 (Opus panel): anchor DROPPED on the boards in front of the body,
+    // chain slack — Rev5 left it still cocked at the fist.
+    drawSableAnchor(ctx, -20, 6, -0.32, colors, forgeRatio, forgeFull, time, false);
+    // Rev6: legs folded at the knee (Rev5's were two straight planks) and
+    // the torso at standing thickness with a fall twist.
+    drawTaperedLimb(ctx, 0, -2, 32, -28, 22, 18, '#2e2a24');
+    drawTaperedLimb(ctx, 32, -28, 62, -2, 18, 15, '#23262f');
+    drawTaperedLimb(ctx, -4, 3, 34, -9, 22, 18, '#3a332a');
+    drawTaperedLimb(ctx, 34, -9, 66, 4, 18, 15, '#2e2a24');
+    ctx.save();
+    ctx.translate(-16, -7);
+    ctx.rotate(-0.2);
     ctx.fillStyle = colors.body;
     ctx.strokeStyle = '#10160f';
     ctx.lineWidth = 2.5;
-    roundRectPath(ctx, -58, -24, 84, 32, 14);
+    roundRectPath(ctx, -42, -19, 84, 38, 14);
     ctx.fill();
     ctx.stroke();
-    drawTaperedLimb(ctx, -20, 0, 52, 4, 22, 18, '#2e2a24');
-    drawTaperedLimb(ctx, -14, 4, 60, 8, 22, 18, '#3a332a');
+    ctx.restore();
+    // One arm flopped out limp past the shoulder.
+    drawTaperedLimb(ctx, -48, -6, -68, 2, 19, 15, colors.body);
+    drawTaperedLimb(ctx, -68, 2, -84, 8, 15, 12, colors.skin);
     ctx.fillStyle = colors.skin;
+    ctx.strokeStyle = '#10160f';
+    ctx.lineWidth = 2.5;
     ctx.beginPath();
-    ctx.arc(-66, -12, 17, 0, Math.PI * 2);
+    ctx.arc(-72, -11, 17, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
     ctx.fillStyle = '#22392b';
     ctx.beginPath();
-    ctx.arc(-66, -16, 17.5, Math.PI * 1.02, Math.PI * 1.98);
+    ctx.arc(-72, -15, 17.5, Math.PI * 1.02, Math.PI * 1.98);
     ctx.fill();
     ctx.restore();
     return;
@@ -3246,7 +3299,7 @@ function drawSableCharacter(ctx, f, pose, colors, forgeRatio, forgeFull, time) {
   );
 
   if (pose.guardShield) {
-    drawGuardShield(ctx, colors, 40, -94, 70);
+    drawGuardShield(ctx, colors, 42, -100, 82);
   }
 
   drawAttackSwingTrail(ctx, pose.swingArc, colors, forgeRatio, time);
@@ -3256,19 +3309,34 @@ function drawJunoCharacter(ctx, f, pose, colors, forgeRatio, forgeFull, time) {
   if (pose.koProgress > 0) {
     ctx.save();
     ctx.translate(0, -10);
-    drawJunoDagger(ctx, -52, 4, -2.7, colors, forgeFull, false);
-    drawJunoDagger(ctx, 58, 6, 2.9, colors, forgeFull, true);
-    drawTaperedLimb(ctx, -12, -4, 50, 2, 15, 12, '#2c1626');
-    drawTaperedLimb(ctx, -6, 2, 58, 6, 15, 12, '#3a1c31');
+    // Rev6 (Opus panel): both daggers DROPPED flat on the boards, clear of
+    // the hands — Rev5 left them floating at body height.
+    drawJunoDagger(ctx, -78, 10, -0.1, colors, forgeFull, false);
+    drawJunoDagger(ctx, 62, 10, 0.12, colors, forgeFull, true);
+    // Rev6: legs folded at the knee (Rev5's were straight planks); torso
+    // thicker (32 vs 26) with a fall twist.
+    drawTaperedLimb(ctx, 0, -2, 30, -25, 15, 12, '#2c1626');
+    drawTaperedLimb(ctx, 30, -25, 57, -1, 12, 10, '#3a1c31');
+    drawTaperedLimb(ctx, -4, 3, 33, -11, 15, 12, '#3a1c31');
+    drawTaperedLimb(ctx, 33, -11, 62, 3, 12, 10, '#2c1626');
+    ctx.save();
+    ctx.translate(-21, -6);
+    ctx.rotate(-0.2);
     ctx.fillStyle = colors.body;
     ctx.strokeStyle = '#170a12';
     ctx.lineWidth = 2.4;
-    roundRectPath(ctx, -52, -20, 62, 26, 10);
+    roundRectPath(ctx, -31, -16, 62, 32, 10);
     ctx.fill();
     ctx.stroke();
+    ctx.restore();
+    // One arm flopped out limp past the shoulder.
+    drawTaperedLimb(ctx, -42, -4, -60, 4, 11, 9, colors.body);
+    drawTaperedLimb(ctx, -60, 4, -75, 9, 9, 7, colors.skin);
     ctx.fillStyle = colors.skin;
+    ctx.strokeStyle = '#170a12';
+    ctx.lineWidth = 2.4;
     ctx.beginPath();
-    ctx.arc(-60, -10, 14, 0, Math.PI * 2);
+    ctx.arc(-63, -9, 14, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
     ctx.restore();
@@ -3418,7 +3486,7 @@ function drawJunoCharacter(ctx, f, pose, colors, forgeRatio, forgeFull, time) {
   drawJunoDagger(ctx, pose.frontHandX, pose.frontHandY, pose.weaponAngle, colors, forgeFull, false);
 
   if (pose.guardShield) {
-    drawGuardShield(ctx, colors, 32, -100, 58);
+    drawGuardShield(ctx, colors, 34, -102, 72);
   }
 
   drawAttackSwingTrail(ctx, pose.swingArc, colors, forgeRatio, time);

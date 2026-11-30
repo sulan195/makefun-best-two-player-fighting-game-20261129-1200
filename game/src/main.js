@@ -333,8 +333,10 @@ export function startGame(canvas) {
       try {
         particles?.spawnSparks?.(x, y);
         if (moveKey.includes('heavy') || moveKey.includes('special')) {
-          const dir = attacker?.facing || 1;
-          particles?.spawnSparks?.(x + dir * 8, y - 8);
+          // Rev6: the heavy-hit second burst shares the exact contact
+          // center — the old (dir*8, -8) offset split flash and ring onto
+          // two centers. Presentation only; no logic change.
+          particles?.spawnSparks?.(x, y);
         }
         // Damage number sits up-right of the victim's head (panel fix 29 Nov 2026:
         // it used to overlap the face at y-22).

@@ -27,7 +27,9 @@ export class Particles {
     const rand = pickRng(this.defaultRng, color, count, power, rng);
     const sparkColor = typeof color === 'string' ? color : '#ff9a2e';
     const rawCount = typeof count === 'number' ? Math.max(1, Math.floor(count)) : 14;
-    const sparkCount = rawCount <= 4 ? rawCount : Math.min(11, Math.max(7, Math.round(rawCount * 0.6)));
+    // Rev6 (Opus panel): a tight fan of 6-8 thick shards reads as one solid
+    // burst; the Rev5 fan of 7-11 hairline shards read as scratches.
+    const sparkCount = rawCount <= 4 ? rawCount : Math.min(8, Math.max(6, Math.round(rawCount * 0.6)));
     const sparkPower = typeof power === 'number' ? power : 7;
     const clampedPower = Math.min(9, Math.max(3, sparkPower));
     const baseAngle = rand() * TWO_PI;
@@ -80,7 +82,7 @@ export class Particles {
         dirX,
         dirY,
         length: 13 + clampedPower * (0.85 + rand() * 0.9),
-        width: 2.5 + rand() * 1.1,
+        width: 4.2 + rand() * 1.6,
         gravity: 0.12,
         drag: 0.88,
         color: sparkColor,
@@ -192,9 +194,10 @@ export class Particles {
       alpha: 0.5,
     });
 
-    // Sparse, razor-thin KO shards radiating outward without covering center
+    // Rev6 (Opus panel): 8 thick solid KO shards (4-6px), not the Rev5
+    // fan of 14 razor-thin lines.
     const palette = [burstColor, '#ffae2b', '#fff1c9'];
-    const shardCount = 14;
+    const shardCount = 8;
     const baseAngle = rand() * TWO_PI;
     for (let i = 0; i < shardCount; i++) {
       const angle = baseAngle + (i / shardCount) * TWO_PI + (rand() - 0.5) * 0.36;
@@ -214,7 +217,7 @@ export class Particles {
         dirX,
         dirY,
         length: 14 + rand() * 14,
-        width: 1.15 + rand() * 0.95,
+        width: 4.2 + rand() * 1.6,
         gravity: 0.15,
         drag: 0.9,
         color: palette[i % palette.length],

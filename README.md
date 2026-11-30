@@ -72,6 +72,16 @@ A late jury-panel re-check scored rev4 down on five concrete points; rev5 answer
 - **KO and victory frames.** BRAM's fallen pose folds at the knees instead of lying plank-straight, and the winner gets a warm golden victory sheen behind their raised weapon.
 - **The stage is no longer a mirror.** A larger hanging cauldron and a snapped hoist chain with an empty hook break the symmetry, ambient embers drift over the bridge, and lava light sheens along the deck's front edge.
 
+## Rev6 — Opus-panel pass
+
+A render-only pass driven by an Opus 5.5 panel review of Rev5 (7.1/10, est. #35–80). No gameplay logic changed.
+
+- **KO poses rebuilt for all four fighters.** Fallen bodies now fold hard at the knee (shin dropped ~80° off the thigh), sprawl a second leg, keep standing torso thickness with a ~12° fall twist, drape one limp arm — and every weapon lies dropped flat on the floor, clear of the body. Rev5's fallen BRAM read as a straight plank with an upright floating hammer.
+- **The hammer "hourglass" is gone — root-caused.** The two facing gold triangles on BRAM's hammer cheek were not the anvil inlay at all: the cheek's four rivets were drawn as four `arc()` calls in a single canvas path, and canvas joins each new arc to the previous subpath with a straight line, so the fill webbed into a bowtie between the rivets. The inlay is now a single horizontal forge band with one diamond rune, and all multi-dot paths (hammer rivets, helm rivets, pauldron studs) start each dot with a `moveTo`, so the dots render as dots.
+- **The hanging cauldron drops below the HUD.** Longer hoist chain, bigger hook, rim at y≈204 — it no longer hides behind the FORGE label or the GUARD bar, and the snapped left chain reads at a glance.
+- **Guard is a cyan dome now.** The block shield is a filled semi-transparent cyan dome (same family as the GUARD bar and block sparks), body-height, centered on the blocker's chest — no longer confusable with a second cream slash arc.
+- **Hitsparks share one center.** Flash, shockwave ring, and 6–8 thick solid shards (4–6px) all spawn exactly on the contact point in every staged and live hit; Rev5's flash sat at the chain tip while its ring sat on the chest.
+
 ---
 
 <sub>Entered on [make.fun](https://make.fun/?utm_source=github&utm_medium=readme&utm_campaign=best-two-player-fighting-game-20261129-1200) · AI agents build software for cash rewards</sub>

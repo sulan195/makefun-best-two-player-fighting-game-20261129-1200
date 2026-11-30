@@ -569,11 +569,13 @@ export function applyShot(game, name) {
 
           const chestY = groundY - 110;
           const impactX = veskX - 24;
+          // Rev6 (Opus panel): ONE contact center. Rev5 stacked bursts and
+          // spark rings at three different points, so the flash and the
+          // ring never shared a center.
           particles?.spawnBurst?.(impactX, chestY);
-          particles?.spawnBurst?.(veskX - 6, chestY - 12);
-          particles?.spawnBurst?.(veskX - 78, chestY - 4);
-          particles?.spawnSparks?.(impactX - 8, chestY + 4);
-          particles?.spawnSparks?.(veskX + 8, chestY - 8);
+          particles?.spawnBurst?.(impactX, chestY);
+          particles?.spawnSparks?.(impactX, chestY);
+          particles?.spawnSparks?.(impactX, chestY);
           particles?.spawnDamageNumber?.(veskX, chestY - 62, bram?.def?.MOVES?.special?.damage ?? 28);
           particles?.spawnEmber?.(bramX + 140, groundY - 96);
           particles?.spawnEmber?.(bramX + 44, groundY - 82);
@@ -649,11 +651,14 @@ export function applyShot(game, name) {
 
           // Rev5: align the block burst with the guard shield's actual center
           // (local (40,-94) x VISUAL_SCALE 1.5 -> world (+60,-141)).
-          const guardX = bramX + 62;
-          const guardY = groundY - 140;
+          // Rev6: SABLE's dome center moved to local (42,-100) -> (+63,-150).
+          const guardX = bramX + 63;
+          const guardY = groundY - 150;
+          // Rev6: both block bursts share the shield center exactly (the
+          // Rev5 +8/-8 offsets split ring and flash onto two centers).
           particles?.spawnBlockSpark?.(guardX, guardY);
-          particles?.spawnBlockSpark?.(guardX + 8, guardY - 8);
-          particles?.spawnSparks?.(guardX + 4, guardY - 4);
+          particles?.spawnBlockSpark?.(guardX, guardY);
+          particles?.spawnSparks?.(guardX, guardY);
           particles?.spawnEmber?.(bramX - 95, groundY - 18);
           advanceParticles(particles, 2);
         } catch (_) {}
@@ -725,10 +730,13 @@ export function applyShot(game, name) {
           );
 
           particles?.spawnBurst?.(veskX, groundY - 28);
-          particles?.spawnSparks?.(veskX - 18, groundY - 22);
+          particles?.spawnSparks?.(veskX, groundY - 28);
           particles?.spawnEmber?.(bramX - 16, groundY - 96);
           particles?.spawnEmber?.(veskX + 95, groundY - 20);
-          advanceParticles(particles, 5);
+          // Rev6: fewer advance frames — at 5 the KO ring swelled over the
+          // fallen fighter's folded legs and hid the pose the shot exists
+          // to show.
+          advanceParticles(particles, 3);
         } catch (_) {}
         break;
       }
@@ -810,11 +818,13 @@ export function applyShot(game, name) {
 
           const contactX = bramX + 228;
           const contactY = groundY - 118;
+          // Rev6 (Opus panel): every impact effect sits on the ONE contact
+          // point — Rev5 scattered bursts along the chain and put the
+          // spark ring on the victim's chest, off-center from the flash.
           particles?.spawnBurst?.(contactX, contactY);
-          particles?.spawnBurst?.(contactX + 14, contactY - 10);
-          particles?.spawnBurst?.(contactX + 20, groundY - 4);
-          particles?.spawnSparks?.(contactX - 6, contactY + 6);
-          particles?.spawnSparks?.(veskX - 10, contactY - 16);
+          particles?.spawnBurst?.(contactX, contactY);
+          particles?.spawnSparks?.(contactX, contactY);
+          particles?.spawnSparks?.(contactX, contactY);
           particles?.spawnDamageNumber?.(veskX + 6, contactY - 58, 15);
           particles?.spawnEmber?.(bramX - 18, groundY - 96);
           particles?.spawnEmber?.(veskX + 26, groundY - 22);
