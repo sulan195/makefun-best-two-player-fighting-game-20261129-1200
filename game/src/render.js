@@ -768,25 +768,48 @@ function drawStage(ctx, time) {
   ctx.lineWidth = 4;
   ctx.beginPath();
   ctx.moveTo(1053, 58);
-  ctx.lineTo(1053 + cauldronSway, 86);
+  ctx.lineTo(1053 + cauldronSway, 118);
   ctx.stroke();
   ctx.fillStyle = '#171019';
   ctx.strokeStyle = '#4a3a42';
   ctx.lineWidth = 2.4;
   ctx.beginPath();
-  ctx.ellipse(1053 + cauldronSway, 108, 31, 24, 0, 0, Math.PI * 2);
+  ctx.ellipse(1053 + cauldronSway, 148, 42, 30, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
   ctx.fillStyle = '#0c0810';
   ctx.beginPath();
-  ctx.ellipse(1053 + cauldronSway, 88, 27, 7, 0, 0, Math.PI * 2);
+  ctx.ellipse(1053 + cauldronSway, 120, 36, 8, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.fillStyle = hexToRgba(COLORS.lava, 0.5 + 0.18 * Math.sin(time * 2.3));
   ctx.beginPath();
-  ctx.ellipse(1053 + cauldronSway, 88, 21, 4.6, 0, 0, Math.PI * 2);
+  ctx.ellipse(1053 + cauldronSway, 120, 29, 5.4, 0, 0, Math.PI * 2);
   ctx.fill();
+  // Rev5 asymmetry, second layer: a snapped hoist chain dangling from the
+  // LEFT tower only, ending in an empty hook above the bridge.
+  drawChainSpan(ctx, 262, 118, 262, 232, 0, 8, time, 1.9);
+  ctx.strokeStyle = '#4a3a42';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.arc(262, 248, 13, Math.PI * 0.75, Math.PI * 1.95);
+  ctx.stroke();
+  // Drifting ambient embers over the bridge (deterministic sine field).
+  for (let i = 0; i < 14; i++) {
+    const ex = 90 + ((i * 173) % 1100) + Math.sin(time * 0.6 + i * 1.7) * 16;
+    const ey = 470 - ((time * 14 + i * 47) % 300) + Math.sin(time * 1.3 + i) * 6;
+    ctx.fillStyle = hexToRgba(COLORS.lava, 0.14 + 0.12 * Math.sin(time * 2 + i * 2.3));
+    ctx.beginPath();
+    ctx.arc(ex, ey, 2 + (i % 3), 0, Math.PI * 2);
+    ctx.fill();
+  }
   drawLavaAtBottom(ctx, time);
   drawBridgePlatform(ctx, time);
+  // Lava-light sheen along the deck's front edge (floor reflection cue).
+  const sheen = ctx.createLinearGradient(0, 598, 0, 628);
+  sheen.addColorStop(0, 'rgba(255,150,50,0.20)');
+  sheen.addColorStop(1, 'rgba(255,150,50,0)');
+  ctx.fillStyle = sheen;
+  ctx.fillRect(0, 598, STAGE.width, 30);
 }
 
 function drawTaperedLimb(ctx, x1, y1, x2, y2, w1, w2, fill, outline = '#140d12') {
@@ -1391,8 +1414,8 @@ function drawWeaponEmberHints(ctx, tipX, tipY, colors, time) {
 }
 
 function drawBramHammer(ctx, handX, handY, angle, colors, forgeRatio, forgeFull, time) {
-  const headDist = 76;
-  const pommelDist = -52;
+  const headDist = 100;
+  const pommelDist = -56;
   const cosA = Math.cos(angle);
   const sinA = Math.sin(angle);
   const headX = handX + cosA * headDist;
@@ -1454,11 +1477,11 @@ function drawBramHammer(ctx, handX, handY, angle, colors, forgeRatio, forgeFull,
   ctx.save();
   ctx.translate(headDist, 0);
 
-  // Top shaft locking lug
+  // Rear shaft stop collar (behind the head)
   ctx.fillStyle = '#3a4052';
   ctx.strokeStyle = '#12141a';
   ctx.lineWidth = 2.4;
-  roundRectPath(ctx, 45, -9, 8, 18, 2);
+  roundRectPath(ctx, -52, -8, 8, 16, 2);
   ctx.fill();
   ctx.stroke();
 
@@ -1467,74 +1490,91 @@ function drawBramHammer(ctx, handX, handY, angle, colors, forgeRatio, forgeFull,
     ctx.shadowBlur = 12 + forgeRatio * 26;
   }
 
-  // Massive ~92x96 forged steel warhammer block — rev3: faces brightened so the
-  // block reads against the dark stage (it used to vanish, leaving only the
-  // glowing inlay visible, which read as a spearhead).
+  // Rev5 (panel penutup): the head is rebuilt as an unmistakable war hammer —
+  // a narrow eye block on a longer haft, striking masses at both ends of a
+  // cross-haft bar, bright face plates on the outer ends, and a forward beak
+  // spike. The old near-square 92x96 block read as a shield, not a hammer.
   ctx.fillStyle = '#4a5168';
   ctx.strokeStyle = '#111319';
   ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.moveTo(-36, -48);
-  ctx.lineTo(36, -48);
-  ctx.lineTo(46, -34);
-  ctx.lineTo(46, 34);
-  ctx.lineTo(36, 48);
-  ctx.lineTo(-36, 48);
-  ctx.lineTo(-46, 34);
-  ctx.lineTo(-46, -34);
-  ctx.closePath();
+  roundRectPath(ctx, -17, -38, 34, 76, 5);
+  ctx.fill();
+  ctx.stroke();
+
+  // Striking masses at both ends of the cross bar
+  ctx.fillStyle = '#525a70';
+  roundRectPath(ctx, -25, -62, 50, 32, 5);
+  ctx.fill();
+  ctx.stroke();
+  roundRectPath(ctx, -25, 30, 50, 32, 5);
   ctx.fill();
   ctx.stroke();
   ctx.shadowBlur = 0;
 
-  // Chamfered steel facet sheen
+  // Chamfered steel facet sheen on the eye block
   ctx.fillStyle = '#5a6278';
   ctx.beginPath();
-  ctx.moveTo(-33, -43);
-  ctx.lineTo(33, -43);
-  ctx.lineTo(41, -31);
-  ctx.lineTo(41, 0);
-  ctx.lineTo(-41, 0);
-  ctx.lineTo(-41, -31);
+  ctx.moveTo(-14, -35);
+  ctx.lineTo(14, -35);
+  ctx.lineTo(14, 0);
+  ctx.lineTo(-14, 0);
   ctx.closePath();
   ctx.fill();
 
-  // Heavy hardened striking faces
-  ctx.fillStyle = '#6f7794';
+  // Bright hardened striking faces on the outer ends of the masses
+  ctx.fillStyle = '#7d86a3';
   ctx.strokeStyle = '#111319';
   ctx.lineWidth = 2.4;
-  roundRectPath(ctx, -36, -54, 72, 10, 2.5);
+  roundRectPath(ctx, -27, -68, 54, 10, 2.5);
   ctx.fill();
   ctx.stroke();
-  roundRectPath(ctx, -36, 44, 72, 10, 2.5);
+  roundRectPath(ctx, -27, 58, 54, 10, 2.5);
   ctx.fill();
   ctx.stroke();
 
-  // Thick waist trim band
+  // Forward beak spike — the silhouette cue that says "war hammer"
+  ctx.fillStyle = '#6f7794';
+  ctx.strokeStyle = '#111319';
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.moveTo(14, -12);
+  ctx.lineTo(60, 0);
+  ctx.lineTo(14, 12);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Rear peen counterweight block
+  ctx.fillStyle = '#3a4052';
+  roundRectPath(ctx, -31, -13, 15, 26, 3);
+  ctx.fill();
+  ctx.stroke();
+
+  // Thick waist trim band across the eye
   ctx.fillStyle = colors.trim;
-  ctx.fillRect(-46, -7.5, 92, 15);
+  ctx.fillRect(-17, -7.5, 34, 15);
   ctx.strokeStyle = '#140c08';
   ctx.lineWidth = 2;
-  ctx.strokeRect(-46, -7.5, 92, 15);
+  ctx.strokeRect(-17, -7.5, 34, 15);
 
   // Recessed forge cheek plate
   ctx.fillStyle = '#1b1e28';
   ctx.strokeStyle = '#101218';
   ctx.lineWidth = 2.2;
-  roundRectPath(ctx, -34, -36, 68, 72, 5);
+  roundRectPath(ctx, -15, -34, 30, 68, 4);
   ctx.fill();
   ctx.stroke();
 
   if (forgeRatio > 0.01) {
     ctx.fillStyle = hexToRgba(colors.glow, clamp(0.16 + 0.56 * forgeRatio, 0, 1));
-    roundRectPath(ctx, -32, -34, 64, 68, 4);
+    roundRectPath(ctx, -15, -34, 30, 68, 4);
     ctx.fill();
 
     // Glowing striking-face heat vents
     const seamColor = forgeFull ? '#fff3e0' : hexToRgba(colors.glow, clamp(0.35 + 0.65 * forgeRatio, 0, 1));
     ctx.fillStyle = seamColor;
-    ctx.fillRect(-28, -42, 56, 3.5);
-    ctx.fillRect(-28, 38.5, 56, 3.5);
+    ctx.fillRect(-20, -52, 40, 3.5);
+    ctx.fillRect(-20, 48.5, 40, 3.5);
   }
 
   // Glowing anvil-face inlay on cheek (always carved, blazing bright at high forgeRatio)
@@ -1553,19 +1593,19 @@ function drawBramHammer(ctx, handX, handY, angle, colors, forgeRatio, forgeFull,
     : (forgeRatio > 0.45 ? hexToRgba('#fff3e0', clamp(forgeRatio * 0.9, 0, 1)) : colors.trim);
   ctx.lineWidth = 2.2;
   ctx.beginPath();
-  ctx.moveTo(-26, -15);
-  ctx.lineTo(-18, -18);
-  ctx.lineTo(14, -18);
-  ctx.lineTo(30, -11);
-  ctx.lineTo(13, -5);
-  ctx.quadraticCurveTo(6, 3, 18, 13);
-  ctx.lineTo(22, 14);
-  ctx.lineTo(22, 20);
-  ctx.lineTo(-22, 20);
-  ctx.lineTo(-22, 14);
-  ctx.lineTo(-17, 13);
-  ctx.quadraticCurveTo(-6, 3, -13, -6);
-  ctx.lineTo(-26, -9);
+  ctx.moveTo(-12, -14);
+  ctx.lineTo(-8, -16);
+  ctx.lineTo(6, -16);
+  ctx.lineTo(13, -10);
+  ctx.lineTo(6, -5);
+  ctx.quadraticCurveTo(3, 3, 8, 12);
+  ctx.lineTo(10, 13);
+  ctx.lineTo(10, 18);
+  ctx.lineTo(-10, 18);
+  ctx.lineTo(-10, 13);
+  ctx.lineTo(-8, 12);
+  ctx.quadraticCurveTo(-3, 3, -6, -5);
+  ctx.lineTo(-12, -8);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
@@ -1574,33 +1614,32 @@ function drawBramHammer(ctx, handX, handY, angle, colors, forgeRatio, forgeFull,
     ctx.shadowBlur = 0;
     ctx.fillStyle = hexToRgba('#fff3e0', clamp((forgeRatio - 0.3) * 1.15, 0, 0.88));
     ctx.beginPath();
-    ctx.moveTo(-16, -14);
-    ctx.lineTo(12, -14);
-    ctx.lineTo(22, -11);
-    ctx.lineTo(11, -7);
-    ctx.quadraticCurveTo(3, 3, 13, 15);
-    ctx.lineTo(-13, 15);
-    ctx.quadraticCurveTo(-3, 3, -11, -7);
+    ctx.moveTo(-7, -13);
+    ctx.lineTo(5, -13);
+    ctx.lineTo(10, -10);
+    ctx.lineTo(5, -6);
+    ctx.quadraticCurveTo(1, 3, 6, 14);
+    ctx.lineTo(-6, 14);
+    ctx.quadraticCurveTo(-1, 3, -5, -6);
     ctx.closePath();
     ctx.fill();
   }
   ctx.restore();
 
-  // Corner steel rivets and subtle front bevel highlight
+  // Steel rivets on the striking masses + spike edge highlight
   ctx.fillStyle = colors.trim;
   ctx.beginPath();
-  ctx.arc(-28, -30, 2.5, 0, Math.PI * 2);
-  ctx.arc(28, -30, 2.5, 0, Math.PI * 2);
-  ctx.arc(-28, 30, 2.5, 0, Math.PI * 2);
-  ctx.arc(28, 30, 2.5, 0, Math.PI * 2);
+  ctx.arc(-15, -46, 2.5, 0, Math.PI * 2);
+  ctx.arc(15, -46, 2.5, 0, Math.PI * 2);
+  ctx.arc(-15, 46, 2.5, 0, Math.PI * 2);
+  ctx.arc(15, 46, 2.5, 0, Math.PI * 2);
   ctx.fill();
 
   ctx.strokeStyle = hexToRgba('#fff3e0', 0.65);
   ctx.lineWidth = 1.8;
   ctx.beginPath();
-  ctx.moveTo(35, -46);
-  ctx.lineTo(44, -33);
-  ctx.lineTo(44, 33);
+  ctx.moveTo(18, -9);
+  ctx.lineTo(54, -1);
   ctx.stroke();
 
   ctx.restore();
@@ -2023,25 +2062,40 @@ function drawAttackSwingTrail(ctx, swingArc, colors, forgeRatio, time) {
 // bright rim, drawn in front of the blocking fighter.
 function drawGuardShield(ctx, colors, cx, cy, r) {
   ctx.save();
+  // Rev5 (panel penutup): the guard must read as a thick glowing energy
+  // shield at thumbnail size — soft halo, near-opaque bright core band,
+  // and a heavy rim, instead of a faint thin crescent.
+  const halo = ctx.createRadialGradient(cx, cy, r * 0.3, cx, cy, r * 1.5);
+  halo.addColorStop(0, hexToRgba(colors.trim, 0.3));
+  halo.addColorStop(1, hexToRgba(colors.trim, 0));
+  ctx.fillStyle = halo;
+  ctx.beginPath();
+  ctx.arc(cx, cy, r * 1.5, 0, Math.PI * 2);
+  ctx.fill();
+
   ctx.beginPath();
   ctx.arc(cx, cy, r, -0.98, 0.98);
-  ctx.arc(cx, cy, r - 15, 0.98, -0.98, true);
+  ctx.arc(cx, cy, r - 19, 0.98, -0.98, true);
   ctx.closePath();
   const grad = ctx.createLinearGradient(cx, cy - r, cx, cy + r);
-  grad.addColorStop(0, hexToRgba(colors.trim, 0.44));
-  grad.addColorStop(0.5, hexToRgba(colors.trim, 0.2));
-  grad.addColorStop(1, hexToRgba(colors.trim, 0.44));
+  grad.addColorStop(0, hexToRgba(colors.trim, 0.78));
+  grad.addColorStop(0.5, hexToRgba('#eefcff', 0.55));
+  grad.addColorStop(1, hexToRgba(colors.trim, 0.78));
   ctx.fillStyle = grad;
   ctx.fill();
-  ctx.strokeStyle = hexToRgba('#fff3e0', 0.88);
-  ctx.lineWidth = 3;
+  ctx.save();
+  ctx.shadowColor = colors.trim;
+  ctx.shadowBlur = 14;
+  ctx.strokeStyle = hexToRgba('#fff3e0', 0.95);
+  ctx.lineWidth = 5;
   ctx.beginPath();
   ctx.arc(cx, cy, r, -0.98, 0.98);
   ctx.stroke();
-  ctx.strokeStyle = hexToRgba(colors.trim, 0.65);
-  ctx.lineWidth = 2;
+  ctx.restore();
+  ctx.strokeStyle = hexToRgba(colors.trim, 0.85);
+  ctx.lineWidth = 3;
   ctx.beginPath();
-  ctx.arc(cx, cy, r - 7.5, -0.9, 0.9);
+  ctx.arc(cx, cy, r - 10, -0.9, 0.9);
   ctx.stroke();
   ctx.restore();
 }
@@ -2051,8 +2105,12 @@ function drawBramCharacter(ctx, f, pose, colors, forgeRatio, forgeFull, time) {
     ctx.save();
     ctx.translate(0, -14);
     drawBramHammer(ctx, -46, -14, -2.96, colors, forgeRatio, forgeFull, time);
-    drawTaperedLimb(ctx, -10, -6, 56, 2, 24, 20, '#3a221b');
-    drawTaperedLimb(ctx, -4, 2, 66, 6, 24, 20, '#4a2c22');
+    // Rev5: fallen legs folded at the knee (one knee cocked up, one leg
+    // sprawled), not two straight planks.
+    drawTaperedLimb(ctx, -10, -6, 18, -22, 24, 20, '#3a221b');
+    drawTaperedLimb(ctx, 18, -22, 44, -4, 20, 17, '#2b2e39');
+    drawTaperedLimb(ctx, -4, 2, 30, -8, 24, 20, '#4a2c22');
+    drawTaperedLimb(ctx, 30, -8, 62, 4, 20, 17, '#323644');
     ctx.fillStyle = '#252833';
     roundRectPath(ctx, 54, -14, 22, 24, 4);
     ctx.fill();
@@ -2322,6 +2380,18 @@ function drawBramCharacter(ctx, f, pose, colors, forgeRatio, forgeFull, time) {
   ctx.fill();
   ctx.stroke();
 
+  // Rev5: crenellated crown rim — a forge-castle battlement silhouette no
+  // other fighter shares, readable even at contact-sheet thumbnail size.
+  roundRectPath(ctx, -27, -33.5, 12, 8, 1.5);
+  ctx.fill();
+  ctx.stroke();
+  roundRectPath(ctx, -6, -33.5, 12, 8, 1.5);
+  ctx.fill();
+  ctx.stroke();
+  roundRectPath(ctx, 15, -33.5, 12, 8, 1.5);
+  ctx.fill();
+  ctx.stroke();
+
   ctx.fillStyle = colors.trim;
   ctx.fillRect(-26, -23.8, 51, 2.6);
 
@@ -2558,7 +2628,7 @@ function drawBramCharacter(ctx, f, pose, colors, forgeRatio, forgeFull, time) {
   ctx.fill();
 
   if (pose.guardShield) {
-    drawGuardShield(ctx, colors, 38, -110, 52);
+    drawGuardShield(ctx, colors, 38, -110, 64);
   }
 
   drawAttackSwingTrail(ctx, pose.swingArc, colors, forgeRatio, time);
@@ -2845,7 +2915,7 @@ function drawVeskCharacter(ctx, f, pose, colors, forgeRatio, forgeFull, time) {
   ctx.fill();
 
   if (pose.guardShield) {
-    drawGuardShield(ctx, colors, 32, -114, 50);
+    drawGuardShield(ctx, colors, 32, -114, 62);
   }
 
   drawAttackSwingTrail(ctx, pose.swingArc, colors, forgeRatio, time);
@@ -3176,7 +3246,7 @@ function drawSableCharacter(ctx, f, pose, colors, forgeRatio, forgeFull, time) {
   );
 
   if (pose.guardShield) {
-    drawGuardShield(ctx, colors, 40, -94, 58);
+    drawGuardShield(ctx, colors, 40, -94, 70);
   }
 
   drawAttackSwingTrail(ctx, pose.swingArc, colors, forgeRatio, time);
@@ -3348,7 +3418,7 @@ function drawJunoCharacter(ctx, f, pose, colors, forgeRatio, forgeFull, time) {
   drawJunoDagger(ctx, pose.frontHandX, pose.frontHandY, pose.weaponAngle, colors, forgeFull, false);
 
   if (pose.guardShield) {
-    drawGuardShield(ctx, colors, 32, -100, 46);
+    drawGuardShield(ctx, colors, 32, -100, 58);
   }
 
   drawAttackSwingTrail(ctx, pose.swingArc, colors, forgeRatio, time);
@@ -3515,6 +3585,18 @@ export function drawFighter(ctx, f, time = 0) {
     ctx.fillStyle = footAura;
     ctx.beginPath();
     ctx.ellipse(0, -8, 64, 20, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  if (f.state === 'win') {
+    // Rev5: victory sheen — a warm golden halo behind the winner so the
+    // match-end frame celebrates them instead of an idle stance.
+    const winGlow = ctx.createRadialGradient(0, -110, 10, 0, -110, 170);
+    winGlow.addColorStop(0, 'rgba(255,190,70,0.34)');
+    winGlow.addColorStop(1, 'rgba(255,190,70,0)');
+    ctx.fillStyle = winGlow;
+    ctx.beginPath();
+    ctx.arc(0, -110, 170, 0, Math.PI * 2);
     ctx.fill();
   }
 

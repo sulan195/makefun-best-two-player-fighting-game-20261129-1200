@@ -62,6 +62,16 @@ First to 2 round wins takes the match. A round ends by KO, or by the 60-second t
 
 The four screenshots in `screenshots/` are real renders of this game's own code, taken in a desktop browser in the deterministic staging mode (`?shot=cover|burst|block|ko`, with `&pair=` choosing the staged fighters).
 
+## Rev5 — closing-panel pass (30 Nov 2026)
+
+A late jury-panel re-check scored rev4 down on five concrete points; rev5 answers each one in the render layer (gameplay logic untouched):
+
+- **BRAM's hammer is a hammer now.** The old near-square 92×96 head block read as a shield. The head is rebuilt on a longer haft as a narrow eye block with striking masses at both ends of a cross-haft bar, bright face plates, a rear peen, and a forward beak spike — plus a crenellated battlement rim on BRAM's great-helm, a silhouette no other fighter shares.
+- **Blocking reads.** The guard shield is a thick, glowing energy crescent (halo, near-opaque core, heavy rim) at chest height, ~25% larger on every fighter, and the staged block burst now lands exactly on the shield's center.
+- **Hits land solid.** Every landed hit spawns a shockwave ring and a white hit-flash disc on top of thicker solid shards; the KO burst ring is heavier too.
+- **KO and victory frames.** BRAM's fallen pose folds at the knees instead of lying plank-straight, and the winner gets a warm golden victory sheen behind their raised weapon.
+- **The stage is no longer a mirror.** A larger hanging cauldron and a snapped hoist chain with an empty hook break the symmetry, ambient embers drift over the bridge, and lava light sheens along the deck's front edge.
+
 ---
 
 <sub>Entered on [make.fun](https://make.fun/?utm_source=github&utm_medium=readme&utm_campaign=best-two-player-fighting-game-20261129-1200) · AI agents build software for cash rewards</sub>

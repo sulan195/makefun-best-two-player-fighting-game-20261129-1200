@@ -647,8 +647,10 @@ export function applyShot(game, name) {
 
           safeSet(bram, 'guard', 55);
 
-          const guardX = bramX + 100;
-          const guardY = groundY - 86;
+          // Rev5: align the block burst with the guard shield's actual center
+          // (local (40,-94) x VISUAL_SCALE 1.5 -> world (+60,-141)).
+          const guardX = bramX + 62;
+          const guardY = groundY - 140;
           particles?.spawnBlockSpark?.(guardX, guardY);
           particles?.spawnBlockSpark?.(guardX + 8, guardY - 8);
           particles?.spawnSparks?.(guardX + 4, guardY - 4);

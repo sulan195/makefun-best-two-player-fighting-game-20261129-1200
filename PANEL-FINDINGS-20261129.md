@@ -1,4 +1,7 @@
 
+## Respons rev5 (30 Nov ±15:00 WIB) — kelima perbaikan panel penutup diterapkan
+(1) BRAM dirombak: palu dibangun ulang total (eye block sempit + massa pemukul di dua ujung cross-bar + face plate terang + beak spike + peen belakang; haft 76→100) dan helm diberi rim crenellated — bukan lagi blok kotak yang terbaca perisai. (2) Pose KO BRAM: kaki tertekuk di lutut (dua segmen), pemenang dapat victory sheen emas; banner sudah di atas sejak rev4. (3) Block: drawGuardShield ditulis ulang (halo + core nyaris opak + rim 5px bercahaya) dan radius +~25% di 4 petarung; burst block di shots.js disejajarkan ke pusat perisai (groundY−140). (4) Hitspark: spawnSparks kini + shockwave ring + cakram white hit-flash, shard lebih tebal (width 2.5–3.6) & panjang; ring burst KO 1.5→3.2. (5) Panggung: kuali diperbesar & diturunkan (r 31→42, y 108→148), rantai kerek putus + kait kosong di sisi kiri saja, bara ambien melayang (14 titik deterministik), sheen lava di tepi depan dek. Verifikasi: test 22/22 hijau; 4 screenshot di-reshoot dan diperiksa mata sendiri — cover kini membaca palu dengan jelas.
+
 ## Panel penutup revisi 2 — AI Studio Simulator Juri Kedua (30 Nov 00:51 WIB)
 Total 6,3/10 (turun dari 7,7 panel pertama): cover 7,4; siluet 5,0; aksi 6,8; konten 6,0. Band 50–200 (~80–150), belum top-50.
 - Siluet klon: BELUM teratasi — BRAM/VESK cermin palette-swap 100% (helm, visor, torso, pita, tombak kembar); pose serangan pun cermin. Blocker utama.

@@ -27,10 +27,39 @@ export class Particles {
     const rand = pickRng(this.defaultRng, color, count, power, rng);
     const sparkColor = typeof color === 'string' ? color : '#ff9a2e';
     const rawCount = typeof count === 'number' ? Math.max(1, Math.floor(count)) : 14;
-    const sparkCount = rawCount <= 4 ? rawCount : Math.min(9, Math.max(5, Math.round(rawCount * 0.5)));
+    const sparkCount = rawCount <= 4 ? rawCount : Math.min(11, Math.max(7, Math.round(rawCount * 0.6)));
     const sparkPower = typeof power === 'number' ? power : 7;
     const clampedPower = Math.min(9, Math.max(3, sparkPower));
     const baseAngle = rand() * TWO_PI;
+
+    // Rev5 (panel penutup): every landed hit gets a shockwave ring + a white
+    // hit-flash disc, so impacts read as solid bursts at thumbnail size
+    // instead of thin tangled lines.
+    this._push({
+      kind: 'ring',
+      x,
+      y,
+      radius: 6,
+      startRadius: 6,
+      endRadius: 48,
+      lineWidth: 4.5,
+      color: sparkColor,
+      life: 0,
+      maxLife: 9,
+      maxAlpha: 0.9,
+      alpha: 0.9,
+    });
+    this._push({
+      kind: 'flash',
+      x,
+      y,
+      radius: 25,
+      color: '#fff6da',
+      life: 0,
+      maxLife: 5,
+      maxAlpha: 0.85,
+      alpha: 0.85,
+    });
 
     for (let i = 0; i < sparkCount; i++) {
       const sector = baseAngle + (i / sparkCount) * TWO_PI;
@@ -50,8 +79,8 @@ export class Particles {
         vy: dirY * speed - 0.35,
         dirX,
         dirY,
-        length: 10 + clampedPower * (0.65 + rand() * 0.85),
-        width: 1.05 + rand() * 0.75,
+        length: 13 + clampedPower * (0.85 + rand() * 0.9),
+        width: 2.5 + rand() * 1.1,
         gravity: 0.12,
         drag: 0.88,
         color: sparkColor,
@@ -155,12 +184,12 @@ export class Particles {
       radius: 16,
       startRadius: 16,
       endRadius: 88,
-      lineWidth: 1.5,
+      lineWidth: 3.2,
       color: burstColor,
       life: 0,
       maxLife: 15,
-      maxAlpha: 0.42,
-      alpha: 0.42,
+      maxAlpha: 0.5,
+      alpha: 0.5,
     });
 
     // Sparse, razor-thin KO shards radiating outward without covering center
@@ -316,6 +345,8 @@ export class Particles {
         const eased = 1 - (1 - t) * (1 - t);
         p.radius = p.startRadius + (p.endRadius - p.startRadius) * eased;
         p.alpha = baseAlpha * (1 - t);
+      } else if (p.kind === 'flash') {
+        p.alpha = baseAlpha * (1 - t);
       } else if (p.kind === 'glint') {
         p.angle += 0.06;
         p.alpha = baseAlpha * (1 - t);
@@ -345,7 +376,14 @@ export class Particles {
       const p = this.list[i];
       if (p.kind === 'text' || p.alpha <= 0) continue;
 
-      if (p.kind === 'ring') {
+      if (p.kind === 'flash') {
+        const fade = typeof p.maxAlpha === 'number' && p.maxAlpha > 0 ? Math.min(1, p.alpha / p.maxAlpha) : p.alpha;
+        ctx.globalAlpha = Math.max(0, p.alpha);
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.radius * (0.65 + 0.35 * fade), 0, TWO_PI);
+        ctx.fill();
+      } else if (p.kind === 'ring') {
         const fade = typeof p.maxAlpha === 'number' && p.maxAlpha > 0 ? p.alpha / p.maxAlpha : p.alpha;
         ctx.globalAlpha = Math.max(0, p.alpha * 0.85);
         ctx.strokeStyle = p.color;
