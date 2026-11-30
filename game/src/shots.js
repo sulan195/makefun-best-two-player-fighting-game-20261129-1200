@@ -738,13 +738,13 @@ export function applyShot(game, name) {
             game
           );
 
-          particles?.spawnBurst?.(veskX, groundY - 28);
-          particles?.spawnSparks?.(veskX, groundY - 28);
+          // Rev8 (AI Studio panel + Opus round 2): NO impact burst on the
+          // fallen fighter in the victory frame — Rev6/7 staged a burst +
+          // sparks at the corpse's waist that read as a hitspark frozen
+          // mid-explosion under the WINS banner. The KO pose now stands
+          // clean; only ambient stage embers remain.
           particles?.spawnEmber?.(bramX - 16, groundY - 96);
           particles?.spawnEmber?.(veskX + 95, groundY - 20);
-          // Rev6: fewer advance frames — at 5 the KO ring swelled over the
-          // fallen fighter's folded legs and hid the pose the shot exists
-          // to show.
           advanceParticles(particles, 3);
         } catch (_) {}
         break;
@@ -825,8 +825,13 @@ export function applyShot(game, name) {
           safeSet(game, 'shakeX', 4);
           safeSet(game, 'shakeY', -3);
 
-          const contactX = bramX + 228;
-          const contactY = groundY - 118;
+          // Rev8 (AI Studio panel): the burst used to sit at bramX + 228 —
+          // the center of the hammer head — leaving a visible air gap to
+          // VESK's body. The contact point is where the hammer's spike
+          // actually meets the hurtbox: VESK's facing edge (veskX - 22,
+          // hurtbox half-width 26) at spike-tip height.
+          const contactX = veskX - 22;
+          const contactY = groundY - 110;
           // Rev6 (Opus panel): every impact effect sits on the ONE contact
           // point — Rev5 scattered bursts along the chain and put the
           // spark ring on the victim's chest, off-center from the flash.

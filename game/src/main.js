@@ -235,6 +235,7 @@ export function startGame(canvas) {
 
   let shakeMag = 0;
   let slowmoCounter = 0;
+  let prevMatchPhase = null;
   const forgeFullPlayed = [false, false];
 
   const game = {
@@ -1058,6 +1059,21 @@ export function startGame(canvas) {
     }
 
     match.update(buildMatchInputs(p1In, p2In));
+
+    // Rev8 (AI Studio panel): the moment a round is decided (roundEnd /
+    // matchEnd), wipe all impact particles so the KO'd fighter's silhouette
+    // stays clean under the victory banner — Rev7 left a hitspark frozen on
+    // the fallen fighter's waist in the win frame. The KO burst itself still
+    // plays through the slow-mo 'ko' phase before this fires.
+    if (
+      match.phase !== prevMatchPhase &&
+      (match.phase === 'roundEnd' || match.phase === 'matchEnd')
+    ) {
+      try {
+        particles?.clearImpact?.();
+      } catch (_) {}
+    }
+    prevMatchPhase = match.phase;
 
     if (match.slowmoFrames > 0 && slowmoCounter === 0) {
       slowmoCounter = match.slowmoFrames;

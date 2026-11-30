@@ -3005,22 +3005,27 @@ function drawSableAnchor(ctx, handX, handY, angle, colors, forgeRatio, forgeFull
   roundRectPath(ctx, sx + 6, -16, 10, 32, 3);
   ctx.fill();
   ctx.stroke();
-  // Flukes
-  ctx.strokeStyle = '#2c3140';
-  ctx.lineWidth = 11;
+  // Flukes. Rev8 (AI Studio panel): the old arms were short, thin and the
+  // same near-black as the backdrop, so the head read as a plain T bar.
+  // Wider sweep, a dark rim pass under a lighter steel core, and bigger
+  // palm tips make the ⚓ silhouette read at thumbnail size.
   ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.moveTo(sx + shaftLen - 4, 0);
-  ctx.quadraticCurveTo(sx + shaftLen + 17, -6, sx + shaftLen + 14, -28);
-  ctx.moveTo(sx + shaftLen - 4, 0);
-  ctx.quadraticCurveTo(sx + shaftLen + 17, 6, sx + shaftLen + 14, 28);
-  ctx.stroke();
+  for (const [strokeStyle, lineWidth] of [['#101218', 15.5], ['#4a5268', 9.5]]) {
+    ctx.strokeStyle = strokeStyle;
+    ctx.lineWidth = lineWidth;
+    ctx.beginPath();
+    ctx.moveTo(sx + shaftLen - 4, 0);
+    ctx.quadraticCurveTo(sx + shaftLen + 23, -9, sx + shaftLen + 16, -36);
+    ctx.moveTo(sx + shaftLen - 4, 0);
+    ctx.quadraticCurveTo(sx + shaftLen + 23, 9, sx + shaftLen + 16, 36);
+    ctx.stroke();
+  }
   ctx.fillStyle = colors.trim;
   ctx.beginPath();
-  ctx.arc(sx + shaftLen + 14, -28, 5.5, 0, Math.PI * 2);
+  ctx.arc(sx + shaftLen + 16, -36, 6.5, 0, Math.PI * 2);
   ctx.fill();
   ctx.beginPath();
-  ctx.arc(sx + shaftLen + 14, 28, 5.5, 0, Math.PI * 2);
+  ctx.arc(sx + shaftLen + 16, 36, 6.5, 0, Math.PI * 2);
   ctx.fill();
   ctx.shadowBlur = 0;
   if (forgeRatio > 0.03) {
@@ -3132,6 +3137,7 @@ function drawSableCharacter(ctx, f, pose, colors, forgeRatio, forgeFull, time) {
     ctx.arc(pose.backHandX - 4, pose.backHandY + 6, 5.5 + r * 3.6, 0, Math.PI * 2);
     ctx.stroke();
   }
+
 
   drawTaperedLimb(ctx, hipX + 17, hipY, frontKnee.x, frontKnee.y, 34, 27, '#3a332a');
   drawTaperedLimb(ctx, frontKnee.x, frontKnee.y, pose.frontFootX, pose.frontFootY - 7, 27, 23, '#2a2e39');
@@ -3277,6 +3283,37 @@ function drawSableCharacter(ctx, f, pose, colors, forgeRatio, forgeFull, time) {
   ctx.restore();
 
   ctx.restore();
+
+  // Rev8 (AI Studio panel): dedicated far arm for standing/win poses. The
+  // pose-driven back arm hangs from a shoulder joint at x-20 with a 66-unit
+  // reach, but SABLE's coat bulges to ±63 — it can never clear the
+  // silhouette, so he read as one-armed (pauldron, no arm). This arm is
+  // drawn over the coat's edge from the pauldron itself: sleeve down the
+  // outside, skin forearm, clenched fist with the spare chain coil.
+  if (f.state === 'idle' || f.state === 'win') {
+    const pauldronX = hipX - 47;
+    const pauldronY = hipY - pose.torsoLen + 9;
+    const farElbowX = pauldronX - 17;
+    const farElbowY = pauldronY + 26;
+    const farFistX = pauldronX - 10;
+    const farFistY = pauldronY + 54;
+    drawTaperedLimb(ctx, pauldronX, pauldronY, farElbowX, farElbowY, 24, 19, colors.body);
+    drawTaperedLimb(ctx, farElbowX, farElbowY, farFistX, farFistY, 19, 15, colors.skin);
+    ctx.fillStyle = colors.skin;
+    ctx.strokeStyle = '#140c07';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(farFistX, farFistY, 8.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = '#454e63';
+    ctx.lineWidth = 3;
+    for (let r = 0; r < 3; r++) {
+      ctx.beginPath();
+      ctx.arc(farFistX - 4, farFistY + 6, 5.5 + r * 3.6, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  }
 
   // Front arm: rolled sleeve, thick forearm, wrapped fist on the chain
   const frontShX = shoulderX + 20;

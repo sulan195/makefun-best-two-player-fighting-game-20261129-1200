@@ -89,6 +89,14 @@ A second Opus 5.5 review of Rev6 (7.5/10, est. #28–60) closed all five Rev6 it
 - **New cover.** The SABLE vs JUNO burst frame — anchor swing landing, combo counter up ("3 HITS / ANCHOR CRUSH!") — is now `1-cover.jpg`; both fighters read clearly as people. BRAM's old cover frame, whose anatomy the panel could not read, is demoted to slot 2; BRAM still headlines the KO shot.
 - **Guard dome edge + block spark.** The dome's fill is now a full ellipse with only a faint back rim, so no hard vertical line cuts across the blocker's torso, and the staged block spark sits on the dome's rim where the attacker's blade actually lands instead of on the blocker's chest.
 
+## Rev8 — AI Studio panel pass
+
+The AI Studio closing panel scored Rev6 7.7/10 (est. #25–45, inside the paid zone) and asked for three micro-fixes; this pass answers all three, render/staging only — no gameplay or balance changes:
+
+- **No frozen hitspark at victory.** Impact particles (shards, shockwave rings, hit-flash discs) are now wiped the moment a round is decided (`roundEnd`/`matchEnd`), and the staged KO frame no longer spawns a burst on the fallen fighter — the KO silhouette stands clean under the "WINS THE MATCH" banner. The KO burst itself still plays through the slow-motion KO phase.
+- **SABLE has two arms, and his weapon reads as an anchor.** His pose-driven far arm could never clear his wide coat silhouette, so standing/win poses now draw a dedicated far arm from the pauldron: sleeve down the outside, skin forearm, clenched fist holding the spare chain coil. The anchor's flukes got a wider sweep, a dark rim under a lighter steel core, and bigger palm tips so the head reads ⚓ instead of a plain T bar.
+- **Finisher sparks land on the body.** The staged BRAM vs VESK impact burst moved from the center of the hammer head to the actual contact point — where the hammer's spike meets VESK's hurtbox edge — closing the visible air gap. (Live hits already spawned at the attack/hurtbox overlap center.)
+
 ---
 
 <sub>Entered on [make.fun](https://make.fun/?utm_source=github&utm_medium=readme&utm_campaign=best-two-player-fighting-game-20261129-1200) · AI agents build software for cash rewards</sub>

@@ -538,4 +538,14 @@ export class Particles {
   clear() {
     this.list.length = 0;
   }
+
+  // Rev8 (AI Studio panel): drop every impact-family particle (hit shards,
+  // shockwave rings, hit-flash discs) while keeping ambient embers and
+  // floating text. Called when a round is decided so no hitspark can be
+  // left frozen on the fallen fighter under the victory banner.
+  clearImpact() {
+    this.list = this.list.filter(
+      (p) => p.kind !== 'spark' && p.kind !== 'ring' && p.kind !== 'flash'
+    );
+  }
 }
