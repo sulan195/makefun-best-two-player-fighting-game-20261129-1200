@@ -82,6 +82,13 @@ A render-only pass driven by an Opus 5.5 panel review of Rev5 (7.1/10, est. #35�
 - **Guard is a cyan dome now.** The block shield is a filled semi-transparent cyan dome (same family as the GUARD bar and block sparks), body-height, centered on the blocker's chest — no longer confusable with a second cream slash arc.
 - **Hitsparks share one center.** Flash, shockwave ring, and 6–8 thick solid shards (4–6px) all spawn exactly on the contact point in every staged and live hit; Rev5's flash sat at the chain tip while its ring sat on the chest.
 
+## Rev7 — Opus round-2 pass
+
+A second Opus 5.5 review of Rev6 (7.5/10, est. #28–60) closed all five Rev6 items and left exactly two material notes; this pass answers both, render/staging only:
+
+- **New cover.** The SABLE vs JUNO burst frame — anchor swing landing, combo counter up ("3 HITS / ANCHOR CRUSH!") — is now `1-cover.jpg`; both fighters read clearly as people. BRAM's old cover frame, whose anatomy the panel could not read, is demoted to slot 2; BRAM still headlines the KO shot.
+- **Guard dome edge + block spark.** The dome's fill is now a full ellipse with only a faint back rim, so no hard vertical line cuts across the blocker's torso, and the staged block spark sits on the dome's rim where the attacker's blade actually lands instead of on the blocker's chest.
+
 ---
 
 <sub>Entered on [make.fun](https://make.fun/?utm_source=github&utm_medium=readme&utm_campaign=best-two-player-fighting-game-20261129-1200) · AI agents build software for cash rewards</sub>

@@ -2060,9 +2060,13 @@ function drawGuardShield(ctx, colors, cx, cy, r) {
   domeGrad.addColorStop(0, 'rgba(238, 252, 255, 0.32)');
   domeGrad.addColorStop(0.62, 'rgba(123, 230, 255, 0.28)');
   domeGrad.addColorStop(1, 'rgba(123, 230, 255, 0.10)');
+  // Rev7 (Opus round 2): the Rev6 half-dome was closed with closePath, so
+  // its body-side edge was the diameter — a hard vertical line that cut
+  // across the blocker's torso and read as a clipping bug. The fill is
+  // now a FULL ellipse (no straight edge anywhere); the back half wraps
+  // the body in faint energy and gets only a whisper of a rim.
   ctx.beginPath();
-  ctx.arc(cx, cy, r, -Math.PI / 2, Math.PI / 2);
-  ctx.closePath();
+  ctx.ellipse(cx, cy, r * 0.92, r, 0, 0, Math.PI * 2);
   ctx.fillStyle = domeGrad;
   ctx.fill();
 
@@ -2080,13 +2084,20 @@ function drawGuardShield(ctx, colors, cx, cy, r) {
   ctx.strokeStyle = 'rgba(238, 252, 255, 0.95)';
   ctx.lineWidth = 4.5;
   ctx.beginPath();
-  ctx.arc(cx, cy, r, -Math.PI / 2, Math.PI / 2);
+  ctx.ellipse(cx, cy, r * 0.92, r, 0, -Math.PI / 2, Math.PI / 2);
   ctx.stroke();
   ctx.restore();
   ctx.strokeStyle = 'rgba(123, 230, 255, 0.8)';
   ctx.lineWidth = 2.5;
   ctx.beginPath();
-  ctx.arc(cx, cy, r * 0.86, -Math.PI / 2, Math.PI / 2);
+  ctx.ellipse(cx, cy, r * 0.79, r * 0.86, 0, -Math.PI / 2, Math.PI / 2);
+  ctx.stroke();
+  // Rev7: faint back rim — the ellipse's body-side edge is defined by a
+  // soft curve, never a cut line.
+  ctx.strokeStyle = 'rgba(123, 230, 255, 0.28)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.ellipse(cx, cy, r * 0.92, r, 0, Math.PI / 2, Math.PI * 1.5);
   ctx.stroke();
   ctx.restore();
 }

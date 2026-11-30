@@ -512,6 +512,13 @@ export function applyShot(game, name) {
             safeSet(match, 'phase', 'fight');
             safeSet(match, 'phaseFrame', 30);
             safeSet(match, 'timerFrames', 32 * 60);
+            // Rev7 (Opus round 2): this SABLE/JUNO burst frame is the new
+            // cover — stage SABLE's combo counter so the shot carries the
+            // "3 HITS / ANCHOR CRUSH!" text the old BRAM cover had.
+            safeSet(match, 'comboInfo', [
+              { count: 3, finisherName: 'ANCHOR CRUSH', frames: 80 },
+              { count: 0, finisherName: null, frames: 0 },
+            ]);
           }
 
           const { leftX: bramX, rightX: veskX } = stagePairPositions(470, 725, 300);
@@ -652,13 +659,15 @@ export function applyShot(game, name) {
           // Rev5: align the block burst with the guard shield's actual center
           // (local (40,-94) x VISUAL_SCALE 1.5 -> world (+60,-141)).
           // Rev6: SABLE's dome center moved to local (42,-100) -> (+63,-150).
-          const guardX = bramX + 63;
-          const guardY = groundY - 150;
-          // Rev6: both block bursts share the shield center exactly (the
-          // Rev5 +8/-8 offsets split ring and flash onto two centers).
-          particles?.spawnBlockSpark?.(guardX, guardY);
-          particles?.spawnBlockSpark?.(guardX, guardY);
-          particles?.spawnSparks?.(guardX, guardY);
+          // Rev7 (Opus round 2): the bursts sat on the dome CENTER — the
+          // blocker's chest — while JUNO's blade lands on the dome's RIM.
+          // Move every block effect to the upper-front rim point: center +
+          // r(123 world) at -0.6 rad toward the attacker.
+          const rimX = bramX + 63 + 102;
+          const rimY = groundY - 150 - 70;
+          particles?.spawnBlockSpark?.(rimX, rimY);
+          particles?.spawnBlockSpark?.(rimX, rimY);
+          particles?.spawnSparks?.(rimX, rimY);
           particles?.spawnEmber?.(bramX - 95, groundY - 18);
           advanceParticles(particles, 2);
         } catch (_) {}

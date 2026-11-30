@@ -5,11 +5,13 @@ import { chromium } from 'playwright-core';
 import { spawn } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 
-// Rev4 dossier: the cover keeps the BRAM/VESK rivalry at the finisher
-// impact frame; the other three shots showcase the new fighters.
+// Rev7 dossier (Opus round 2): the cover is now the SABLE/JUNO burst
+// frame with its combo text — both fighters read clearly as people,
+// while BRAM's cover anatomy did not. The old BRAM/VESK finisher impact
+// is demoted to slot 2; BRAM still headlines the KO shot.
 const SHOTS = [
-  ['cover', '1-cover.jpg', ''],
-  ['burst', '2-burst.jpg', '&pair=SABLE,JUNO'],
+  ['burst', '1-cover.jpg', '&pair=SABLE,JUNO'],
+  ['cover', '2-burst.jpg', ''],
   ['block', '3-block.jpg', '&pair=SABLE,JUNO'],
   ['ko', '4-ko.jpg', '&pair=SABLE,BRAM'],
 ];
