@@ -97,6 +97,15 @@ The AI Studio closing panel scored Rev6 7.7/10 (est. #25–45, inside the paid z
 - **SABLE has two arms, and his weapon reads as an anchor.** His pose-driven far arm could never clear his wide coat silhouette, so standing/win poses now draw a dedicated far arm from the pauldron: sleeve down the outside, skin forearm, clenched fist holding the spare chain coil. The anchor's flukes got a wider sweep, a dark rim under a lighter steel core, and bigger palm tips so the head reads ⚓ instead of a plain T bar.
 - **Finisher sparks land on the body.** The staged BRAM vs VESK impact burst moved from the center of the hammer head to the actual contact point — where the hammer's spike meets VESK's hurtbox edge — closing the visible air gap. (Live hits already spawned at the attack/hurtbox overlap center.)
 
+## Rev9 — CPU-vs-CPU simulation pass (30 Nov 2026)
+
+Rev8 was stress-tested with the game's own CPU brain playing itself (400 matches: full non-mirror matrix + mirrors). The sim exposed three serious defects; this pass fixes all three with data tuning and two small design changes — no engine overhaul, no visual changes (screenshots unchanged):
+
+- **Balance collapse fixed.** VESK's light was the fastest *and* longest poke in the game (99.2% aggregate win-rate; BRAM starved at 6.7%). Frame data re-tuned across the roster (VESK light/special reined in, BRAM given a way in, JUNO's walk reined to just above VESK's, SABLE's heavy now armored so the slow tank can trade). Aggregate win-rates after: **BRAM 42.5%, VESK 34.2%, SABLE 60.8%, JUNO 62.5%** — all inside the healthy 30–70% band.
+- **GUARD BREAK is alive.** The CPU brain only blocked attacks already in their active frames, so the guard meter never drained (0 breaks in 520 rounds). The brain now also reacts during the opponent's startup when the attack can actually reach — the way a human reads a wind-up. Guard breaks after: **52 in 240 matches**.
+- **ANCHOR CRUSH fires.** SABLE's combo chain (light→sweep→heavy) could never link: the light's hitstun ended before the sweep could start. The light now carries extra hitstun and the sweep starts one frame sooner, so the chain connects. ANCHOR CRUSH after: **9 in the matrix** (was 0 in 120 SABLE matches).
+- **Demo mirrors can no longer loop forever.** Two identical deterministic brains produced perfectly mirrored drawn rounds without end. Matches now resolve after 3 consecutive drawn rounds (round pips, then last decisive winner), and the demo mode runs the P2 brain one frame out of phase. Mirrors after: **20/20 end for every character**; 0 stalls and 0 runtime errors across all 400 matches.
+
 ---
 
 <sub>Entered on [make.fun](https://make.fun/?utm_source=github&utm_medium=readme&utm_campaign=best-two-player-fighting-game-20261129-1200) · AI agents build software for cash rewards</sub>

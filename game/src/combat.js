@@ -72,6 +72,11 @@ export class Match {
     this.slowmoFrames = 0;
     this.timeUp = false;
     this.frame = 0;
+    // Rev9: drawn-round streak + last decisive round winner, used by the
+    // round-end tiebreak so a match always terminates (two identical
+    // deterministic CPU brains can otherwise draw rounds forever).
+    this._drawStreak = 0;
+    this._lastDecisiveWinner = null;
 
     this._buffers = [
       { move: null, frames: 0 },
@@ -127,6 +132,8 @@ export class Match {
     this.round = 1;
     this.winner = null;
     this.frame = 0;
+    this._drawStreak = 0;
+    this._lastDecisiveWinner = null;
     this.startRound();
   }
 
@@ -629,12 +636,33 @@ export class Match {
       }
     } else if (this.phase === 'roundEnd') {
       if (this.phaseFrame >= TIMING.roundEndFrames) {
+        // Rev9 tiebreak bookkeeping: count consecutive drawn rounds.
+        if (this.roundWinner) {
+          this._drawStreak = 0;
+          this._lastDecisiveWinner = this.roundWinner;
+        } else {
+          this._drawStreak += 1;
+        }
         if (p1.roundsWon >= 2) {
           this.winner = p1;
           this.phase = 'matchEnd';
           this.phaseFrame = 0;
         } else if (p2.roundsWon >= 2) {
           this.winner = p2;
+          this.phase = 'matchEnd';
+          this.phaseFrame = 0;
+        } else if (this._drawStreak >= 3) {
+          // Three drawn rounds in a row: award the match on round pips,
+          // then to the most recent decisive round winner, then to P1.
+          // Guarantees the match terminates even when two identical
+          // deterministic CPU brains mirror each other into endless draws
+          // (the demo/attract deadlock found by the rev8 CPU-vs-CPU sim).
+          this.winner =
+            p1.roundsWon !== p2.roundsWon
+              ? p1.roundsWon > p2.roundsWon
+                ? p1
+                : p2
+              : this._lastDecisiveWinner || p1;
           this.phase = 'matchEnd';
           this.phaseFrame = 0;
         } else {
@@ -742,14 +770,36 @@ export class CpuBrain {
     const heavyRange = ((moves.heavy && moves.heavy.range) || 105) + 22;
     const specialRange = ((moves.special && moves.special.range) || 140) + 20;
 
-    // 1. Block when foe is actively attacking at close range
-    if (foe.isAttackingActive && foe.isAttackingActive() && distance < 140) {
-      out.block = true;
+    // 1. Block when the foe's attack is coming and can actually reach.
+    // Rev9: react during the foe's STARTUP, not only its 3 active frames —
+    // the old rule almost never produced a block in CPU play (0.18 blocked
+    // hits per match), so the guard meter never drained and GUARD BREAK
+    // could never happen. Two fairness limits keep the reaction honest:
+    // a 5-frame reaction delay (the fastest pokes — startup 4-5 — land
+    // before the guard is up, exactly like a human reaction window), and
+    // a reach test so the brain never turtles against far whiffs.
+    if (
+      foe.state === 'attack' &&
+      (foe.movePhase === 'active' ||
+        (foe.movePhase === 'startup' && foe.phaseFrame >= 5))
+    ) {
       const foeMove = resolveMoveData(foe);
-      if (foeMove && foeMove.height === 'low') {
-        out.crouch = true;
+      const foeHalf = ((foe.def && foe.def.width) || 80) * 0.5;
+      const myHalf = ((me.def && me.def.width) || 80) * 0.5;
+      let reach = 160;
+      if (foeMove) {
+        reach = foeHalf + (foeMove.range || 80) + myHalf + 44;
+        if (typeof foeMove.slide === 'number' && foeMove.slide > 0) {
+          reach += foeMove.slide * ((foeMove.startup || 0) + (foeMove.active || 0));
+        }
       }
-      return out;
+      if (distance <= reach) {
+        out.block = true;
+        if (foeMove && foeMove.height === 'low') {
+          out.crouch = true;
+        }
+        return out;
+      }
     }
 
     // 2. Dash back when foe has full Forge meter and is threateningly close

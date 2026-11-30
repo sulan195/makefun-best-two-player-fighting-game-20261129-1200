@@ -1044,8 +1044,11 @@ export function startGame(canvas) {
       p1In =
         cpu1.decide(game.fighters[0], game.fighters[1], game.frame) ||
         emptyFighterInput();
+      // Rev9: P2's brain runs one frame out of phase in demo mode. Two
+      // identical deterministic brains fed the same frame counter play in
+      // perfect lockstep symmetry and can draw mirror rounds forever.
       p2In =
-        cpu2.decide(game.fighters[1], game.fighters[0], game.frame) ||
+        cpu2.decide(game.fighters[1], game.fighters[0], game.frame + 1) ||
         emptyFighterInput();
     } else if (game.mode === 'cpu') {
       p2In =
